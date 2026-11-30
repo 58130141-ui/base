@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Base 仓库自检：VERSION / CHANGELOG / 04 头 / 引用制品 / 锚点 / 模板版本占位 / CHANGELOG 降序。
+# Base 仓库自检：VERSION / CHANGELOG / 04 / 制品 / 锚点 / tag / bash -n / fixtures。
 # 用法: check-base-self.sh
 set -euo pipefail
 
@@ -15,19 +15,29 @@ VER="$(tr -d '[:space:]' < VERSION)"
 ok "VERSION=$VER"
 
 if [[ ! -d .git ]]; then
-  fail "Base 不是 git 仓库（04 §9 / maintainer-checklist：须 git init + 每 bundle tag + CI 跑本脚本）"
+  fail "Base 不是 git 仓库（04 §9：须 git + tag + CI）"
 else
   ok "git repository present"
 fi
 
-# CHANGELOG top section
+# 自 1.38.0 起：当前 VERSION 必须有同名 tag（不追溯补打历史）
+ver_ge_138() {
+  printf '%s\n%s\n' "1.38.0" "$VER" | sort -V | head -1 | grep -qx '1.38.0'
+}
+if ver_ge_138; then
+  if git rev-parse -q --verify "refs/tags/$VER" >/dev/null; then
+    ok "tag $VER exists"
+  else
+    fail "missing git tag $VER（04 §9：自 1.38.0 起每个 bundle 打 tag；发版后: git tag -a $VER -m ... && git push origin $VER）"
+  fi
+fi
+
 if ! grep -qE "^## ${VER//./\\.} " CHANGELOG.md; then
   fail "CHANGELOG.md missing top section ## $VER"
 else
   ok "CHANGELOG has ## $VER"
 fi
 
-# CHANGELOG versions descending (bash 3.2 compatible)
 cl_vers="$(grep -E '^## [0-9]+\.[0-9]+\.[0-9]+ ' CHANGELOG.md | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' || true)"
 prev=""
 cl_count=0
@@ -77,11 +87,18 @@ refs=(
   templates/forbidden-patterns.md
   templates/AGENTS.md
   templates/project-base-governance.mdc
+  templates/project-base-test-gates.mdc
+  templates/project-pull-request-template.md
+  templates/base-branch-protection.md
+  .github/pull_request_template.md
+  .github/CODEOWNERS
+  .github/workflows/base-self.yml
   scripts/check-base-sync.sh
   scripts/check-test-artifacts.sh
   scripts/check-base-self.sh
   scripts/link-to-project.sh
   scripts/fixtures/run.sh
+  scripts/fixtures/link-seed.sh
   scripts/fixtures/exemptions-expired.md
 )
 for r in "${refs[@]}"; do
@@ -91,7 +108,7 @@ for r in "${refs[@]}"; do
 done
 ok "all listed templates/scripts exist"
 
-for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts release-checklist forbidden-patterns; do
+for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts release-checklist forbidden-patterns link-to-project; do
   if ! grep -q "$needle" "$DOC04"; then
     fail "04 body missing mention of $needle"
   fi
@@ -104,7 +121,6 @@ else
   ok "§2.9 references §10"
 fi
 
-# TOC explicit anchors referenced in 目录 must exist as id="..."
 while IFS= read -r id; do
   [[ -z "$id" ]] && continue
   if ! grep -qE "id=\"${id}\"" "$DOC04"; then
@@ -113,18 +129,45 @@ while IFS= read -r id; do
 done < <(grep -Eo '\(#sec-[^)]+\)' "$DOC04" | tr -d '()#' | sort -u)
 ok "explicit sec-* TOC anchors resolve"
 
-# templates must not hardcode bundle/04 versions (use placeholders)
-if grep -E 'bundle `[0-9]+\.[0-9]+\.[0-9]+`|04=`[0-9]+\.[0-9]+\.[0-9]+`' templates/example-pr.md templates/AGENTS.md 2>/dev/null | grep -q .; then
-  fail "templates hardcode version numbers (use <bundle>/<04> placeholders)"
+if grep -E 'bundle `[0-9]+\.[0-9]+\.[0-9]+`|04=`[0-9]+\.[0-9]+\.[0-9]+`' templates/example-pr.md templates/AGENTS.md templates/project-pull-request-template.md 2>/dev/null | grep -q .; then
+  fail "templates hardcode version numbers (use __BUNDLE__/__DOC04__ or <bundle>/<04>)"
 else
   ok "templates avoid hardcoded bundle/04 versions"
 fi
 
-# fixture runner
+# bash -n 静检（防脚本真 bug）
+sh_scripts="$(find scripts -name '*.sh' -type f)"
+while IFS= read -r s; do
+  [[ -z "$s" ]] && continue
+  if ! bash -n "$s"; then
+    fail "bash -n failed: $s"
+  fi
+done <<EOF
+$sh_scripts
+EOF
+ok "bash -n on all scripts/*.sh"
+
+if command -v shellcheck >/dev/null 2>&1; then
+  # 非强制：有则跑，失败计 err
+  if ! shellcheck -x scripts/*.sh scripts/fixtures/*.sh 2>/dev/null; then
+    fail "shellcheck reported issues"
+  else
+    ok "shellcheck passed"
+  fi
+else
+  ok "shellcheck not installed (bash -n only)"
+fi
+
 if ! bash scripts/fixtures/run.sh >/dev/null; then
   fail "scripts/fixtures/run.sh failed"
 else
   ok "fixtures runner passed"
+fi
+
+if ! bash scripts/fixtures/link-seed.sh; then
+  fail "scripts/fixtures/link-seed.sh failed"
+else
+  ok "link-seed fixture passed"
 fi
 
 if [[ "$errs" -gt 0 ]]; then

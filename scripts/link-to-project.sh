@@ -1,63 +1,87 @@
 #!/usr/bin/env bash
-# 将 Base 约束链接到业务工程（写入 AGENTS.md + Cursor rule）
+# 将 Base 约束播种到业务工程（以 templates/ 为唯一源）。
+# 用法: link-to-project.sh /path/to/your-project
 set -euo pipefail
 
 BASE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${1:-}"
+TPL="$BASE_ROOT/templates"
 
 if [[ -z "$TARGET" ]]; then
-  echo "用法: $0 /path/to/your-project"
+  echo "用法: $0 /path/to/your-project" >&2
   exit 1
 fi
 
+mkdir -p "$TARGET"
 TARGET="$(cd "$TARGET" && pwd)"
 REL_BASE="$(python3 - <<'PY' "$BASE_ROOT" "$TARGET"
 import os, sys
-base, target = sys.argv[1], sys.argv[2]
-print(os.path.relpath(base, target))
+print(os.path.relpath(sys.argv[1], sys.argv[2]))
 PY
 )"
+BUNDLE="$(tr -d '[:space:]' < "$BASE_ROOT/VERSION")"
+DOC04="$(grep -E '^> Base `' "$BASE_ROOT/04.Test Constraints.md" | head -1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+[[ -n "$DOC04" ]] || { echo "ERROR: cannot read 04 header version" >&2; exit 2; }
 
-mkdir -p "$TARGET/.cursor/rules"
+subst() {
+  # stdin → stdout; replace placeholders
+  sed -e "s|__BASE_REL__|${REL_BASE}|g" \
+      -e "s|__BUNDLE__|${BUNDLE}|g" \
+      -e "s|__DOC04__|${DOC04}|g"
+}
 
-# AGENTS.md
-cat > "$TARGET/AGENTS.md" <<EOF
-# AGENTS
+write_from() {
+  local src="$1" dest="$2"
+  mkdir -p "$(dirname "$dest")"
+  subst < "$src" > "$dest"
+  echo "  + $dest"
+}
 
-本项目依赖 **Base**（质量底座）。所有 Agent / 开发者必须遵守：
+echo "播种 Base ${BUNDLE} (04=${DOC04}) -> ${TARGET} (rel ${REL_BASE})"
 
-| 文档 | 路径 |
-|------|------|
-| 01. Architecture Constraints | ${REL_BASE}/01.Architecture Constraints.md |
-| 02. UI Constraints | ${REL_BASE}/02.UI Constraints.md |
-| 03. Code Constraints | ${REL_BASE}/03.Code Constraints.md |
-| 04. Test Constraints | ${REL_BASE}/04.Test Constraints.md |
+write_from "$TPL/AGENTS.md" "$TARGET/AGENTS.md"
+write_from "$TPL/project-base-governance.mdc" "$TARGET/.cursor/rules/base-governance.mdc"
+write_from "$TPL/project-base-test-gates.mdc" "$TARGET/.cursor/rules/base-test-gates.mdc"
+write_from "$TPL/project-pull-request-template.md" "$TARGET/.github/pull_request_template.md"
+write_from "$TPL/forbidden-patterns.md" "$TARGET/docs/forbidden-patterns.md"
+write_from "$TPL/exemptions.md" "$TARGET/docs/exemptions.md"
+# fingerprint seed（空基线=0 指纹；首次 --update-baseline 再冻结真实 WARN）
+mkdir -p "$TARGET/docs" "$TARGET/docs/quality-reviews" "$TARGET/.github/workflows"
+if [[ ! -f "$TARGET/docs/base-warn-baseline.txt" ]]; then
+  # empty baseline (0 fingerprints) — comment-only allowed by compare if we strip comments
+  printf '%s\n' '# Fingerprint baseline (one WARN per line). Seeded empty; run:' \
+    '#   bash '"$REL_BASE"'/scripts/check-test-artifacts.sh --update-baseline --require-headers .' \
+    > "$TARGET/docs/base-warn-baseline.txt"
+  echo "  + $TARGET/docs/base-warn-baseline.txt"
+fi
+if [[ ! -f "$TARGET/docs/quality-reviews/.gitkeep" ]]; then
+  : > "$TARGET/docs/quality-reviews/.gitkeep"
+  echo "  + $TARGET/docs/quality-reviews/"
+fi
+# CI workflow：复制模板并改路径为 REL_BASE（模板用 path: base）
+subst < "$TPL/ci-workflow.yml" | sed \
+  -e "s|path: base|path: base-checkout|g" \
+  -e "s|bash base/scripts|bash ${REL_BASE}/scripts|g" \
+  -e "s|repository: \${{ github.repository_owner }}/base|# repository: set to your Base remote; or delete checkout Base step if sibling/submodule|" \
+  > "$TARGET/.github/workflows/base-gates.yml"
+echo "  + $TARGET/.github/workflows/base-gates.yml"
 
-当前同步的 Base 版本：$(cat "$BASE_ROOT/VERSION")
-EOF
+# 自验：引导文件存在 + sync
+required=(
+  "$TARGET/AGENTS.md"
+  "$TARGET/.cursor/rules/base-governance.mdc"
+  "$TARGET/.cursor/rules/base-test-gates.mdc"
+  "$TARGET/.github/pull_request_template.md"
+  "$TARGET/docs/forbidden-patterns.md"
+  "$TARGET/docs/base-warn-baseline.txt"
+  "$TARGET/.github/workflows/base-gates.yml"
+  "$TARGET/docs/exemptions.md"
+)
+for f in "${required[@]}"; do
+  [[ -f "$f" ]] || { echo "ERROR: missing seeded file $f" >&2; exit 1; }
+done
 
-# Cursor always-apply rule
-cat > "$TARGET/.cursor/rules/base-governance.mdc" <<EOF
----
-description: 业务工程必须遵守 Base 质量约束
-alwaysApply: true
----
+bash "$BASE_ROOT/scripts/check-base-sync.sh" --require-headers "$TARGET"
 
-# 依赖 Base 约束（强制）
-
-本业务工程依赖 **Base**。实现与评审时必须遵守：
-
-- \`${REL_BASE}/01.Architecture Constraints.md\`
-- \`${REL_BASE}/02.UI Constraints.md\`
-- \`${REL_BASE}/03.Code Constraints.md\`
-- \`${REL_BASE}/04.Test Constraints.md\`
-
-提交前按「04. Test Constraints」六类门禁勾选（Review / 单测 / 接口 / 冒烟 / 功能 / 禁用模式扫描）；禁止违反模块依赖方向与金额/状态无审计变更。
-
-EOF
-
-echo "已链接 Base -> $TARGET"
-echo "  - $TARGET/AGENTS.md"
-echo "  - $TARGET/.cursor/rules/base-governance.mdc"
-echo "  - Base 相对路径: $REL_BASE"
-echo "  - Base 版本: $(cat "$BASE_ROOT/VERSION")"
+echo "OK: link-to-project 完成（8 类引导物已落盘；sync --require-headers 绿）"
+echo "下一步：补 AGENTS 本地约定与测试命令；首次有 WARN 后跑 --update-baseline --require-headers"

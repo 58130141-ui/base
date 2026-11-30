@@ -3,10 +3,16 @@ on:
   pull_request:
   push:
     branches: [main, master]
+    tags: ['*']
 jobs:
   self-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: bash -n (all scripts)
+        run: |
+          find scripts -name '*.sh' -print0 | xargs -0 -n1 bash -n
       - name: Base self-check + fixtures
         run: bash scripts/check-base-self.sh

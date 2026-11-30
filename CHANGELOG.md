@@ -11,6 +11,12 @@
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
 
+## 1.38.1 — 2026-11-30
+
+- **04** → `1.35.1`：**稳定窗口勘误**（不改门禁条数、不动 §2.6 行名）——§8.1 补 N/A 核对；§2.8 承认 FP `MANUAL`；§1.0/§7 与 §2「通过或 N/A」对齐；§7 脚本补 `--require-headers` 并去掉「推荐」；WARN 扩大口径统一；tag **自 1.38.0 起**；§10 一次通过率含合法 N/A；稳定窗口退出 Owner/复核约定
+- **制品**：`link-to-project.sh` 按 templates 全量播种（gates/PR/FP/基线/CI/exemptions/quality-reviews）+ sync 自验；`fixtures/link-seed.sh`；Base `.github/pull_request_template.md` + `CODEOWNERS` + `base-branch-protection.md`；CI `bash -n`
+- **延期（下周期）**：`report-metrics.sh`、fixtures 扩容、抽查符合率、bundle 节奏策略
+
 ## 1.38.0 — 2026-11-30
 
 - **04** → `1.35.0`：**收口稳定版**——FP 判定形态（grep/依赖分析/人工）+白名单；§2「通过或 N/A」措辞；产品代码 diff 定义；豁免≠成本阀；TOC 全显式锚点；制品逐项列举；补 1.34.0 `退役：` 前缀
