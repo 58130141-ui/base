@@ -1,0 +1,74 @@
+# 示例：GitHub Actions 最低编排（对照 Base 04 §8.2）
+# 假设业务仓与 Base 为 sibling：checkout 两次；或改用 submodule path。
+name: base-gates
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+# 建议 branch protection required checks:
+#   - unit-api
+#   - unit-web
+#   - base-sync
+#   - test-artifacts
+#   - patterns
+#   - coverage (可先允许 continue-on-error，直至 JaCoCo/c8 落地)
+
+jobs:
+  unit-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: API unit tests
+        run: npm run api:test
+
+  unit-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Web unit tests
+        run: npm run web:test
+
+  base-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout Base sibling
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/base
+          path: base
+          # 私有仓请改 token；monorepo 内则删除本 step，改 run 路径为 ./base 或相对路径
+      - name: Multi-file Base sync
+        run: bash base/scripts/check-base-sync.sh --require-headers .
+
+  test-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout Base sibling
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/base
+          path: base
+      - name: Artifacts fingerprint ratchet
+        run: |
+          # PR: --strict；主干可改为 --exact（集合全等，修掉 WARN 后须缩小基线）
+          bash base/scripts/check-test-artifacts.sh --strict --require-headers .
+
+  patterns:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Forbidden patterns
+        run: npm run check:patterns
+
+  coverage:
+    runs-on: ubuntu-latest
+    continue-on-error: true # 工具未落地前不阻断；落地后去掉本行并接入 JaCoCo/c8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Coverage placeholder
+        run: |
+          echo "TODO: mvn jacoco:report / npx c8 npm run web:test"
+          echo "写路径 P0 在无报告前须变异留证（04 §2.2）"

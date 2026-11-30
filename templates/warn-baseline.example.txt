@@ -1,0 +1,4 @@
+# Fingerprint baseline example (one WARN message per line, sorted).
+# Real projects: docs/base-warn-baseline.txt — do NOT store a bare integer.
+# Raising/changing the set requires PR justification; prefer only shrinking.
+docs/Example/TestCase.md: missing 「未自动化」登记表 hint (04 §2.6.4)

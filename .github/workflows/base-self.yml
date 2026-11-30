@@ -1,0 +1,12 @@
+name: base-self
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+jobs:
+  self-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Base self-check + fixtures
+        run: bash scripts/check-base-self.sh

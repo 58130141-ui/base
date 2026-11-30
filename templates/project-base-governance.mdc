@@ -1,0 +1,26 @@
+---
+description: 业务工程必须遵守 Base 质量约束
+alwaysApply: true
+---
+
+# 依赖 Base 约束（强制）
+
+本业务工程依赖 **Base** 质量底座。实现、重构、评审时必须遵守以下文档（按相对路径调整）：
+
+- `../base/01.Architecture Constraints.md`
+- `../base/02.UI Constraints.md`
+- `../base/03.Code Constraints.md`
+- `../base/04.Test Constraints.md`
+
+## 执行要求
+
+1. 新增模块前先核对「01. Architecture Constraints」依赖方向，禁止反向依赖。
+2. 涉及金额、状态机、鉴权时同时对照「03. Code Constraints」与「04. Test Constraints」。
+3. 新页面/改版对照「02. UI Constraints」。
+4. 修改顺序按「04」§1.0：文档 → 测试用例与测试代码 → 产品源码 → 门禁通过再提交；禁止先改产品再补测。
+5. 提交前按「04. Test Constraints」六类门禁勾选；Code Review 主路径为 Cursor Skill `/review`；另含单元/接口/冒烟/功能测试与禁用模式扫描（含密钥检查）；P0 问题不得提审。
+6. 若约束与现场实现冲突：先改实现或提交 Base 变更提案，禁止静默忽略约束。
+
+## 路径说明
+
+若本工程与 Base 不是同级目录，请把上面四个路径改成实际相对路径或绝对文档链接。
