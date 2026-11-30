@@ -1,0 +1,26 @@
+---
+description: 提交/PR 前按 Base 04 六类门禁与 /review
+globs: "{apps/**/*,docs/**/*,**/TestCase.md}"
+alwaysApply: false
+---
+
+# Base 测试门禁（`04.Test Constraints`）
+
+提交或开 PR 前对照：`__BASE_REL__/04.Test Constraints.md`（文档 `__DOC04__` / bundle `__BUNDLE__`）。速查见 `04` §0。
+
+**修改四步序（§1.0）**：① 文档 → ② 测试 → ③ 产品源码 → ④ 门禁（通过或合法 N/A）。PR 须有 §1.0.1 证据 A/B/C/D 之一。
+
+## 六类门禁
+
+1. **Code Review**：`/review` + §8.1（含 N/A 核对）；写路径 P0 另强制同伴 + `review-security`。
+2. **单元测试**：项目单测命令全绿；§2.6；分层；覆盖率见 §2.2。
+3. **接口测试**：成功+失败；幂等；写路径 P0：并发/幂等重放 **或** 变异其一。
+4. **冒烟**：可引用命令名或 PR 等价步骤；环境档。
+5. **功能测试**：§1.0 已落实；§4 链路（触及才勾）。
+6. **禁用模式扫描**：`docs/forbidden-patterns.md` FP-01～07（`PASS` / `MANUAL`+留证 / 豁免编号）。
+
+## 发版 / 制品
+
+- 发版：`04` §2.9 + `__BASE_REL__/templates/release-checklist.md`
+- `bash __BASE_REL__/scripts/check-base-sync.sh --require-headers .`
+- `bash __BASE_REL__/scripts/check-test-artifacts.sh --strict --require-headers .`

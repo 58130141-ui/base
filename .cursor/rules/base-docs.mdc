@@ -1,0 +1,15 @@
+---
+description: Base 仓库内修改约束文档时的规则
+alwaysApply: true
+---
+
+# Base 约束文档维护
+
+你正在编辑 **Base** 质量底座仓库。
+
+- 四份核心文档：`01.Architecture Constraints.md`、`02.UI Constraints.md`、`03.Code Constraints.md`、`04.Test Constraints.md`
+- 修改约束时必须同步：
+  1. 更新 `VERSION`（语义化：破坏性变更升 minor/major，按团队约定）
+  2. 在 `README.md` 如有结构变化则更新
+  3. 保持条文可执行：禁止空泛口号，优先清单/表格/禁止项
+- 不要在 Base 中塞入某个业务工程的临时代码；业务示例可放 `templates/`

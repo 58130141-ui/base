@@ -1,0 +1,19 @@
+## Summary
+
+-
+
+## Base 门禁（04.Test Constraints v__DOC04__ / bundle __BUNDLE__）
+
+- [ ] §1.0 四步序 + §1.0.1 证据：A / B / C / D：（写出）
+- [ ] 已执行 `/review`，无未关闭**阻断**（或已豁免并说明）
+- [ ] §1.1：非 P0 / 只读可见性 P0 / 写路径 P0
+- [ ] 六门禁各项：通过 **或** 不适用（理由：）；§1.1 P0 强制子项不得不适用
+- [ ] 单元 / 接口 / 冒烟 / 功能：通过或 N/A；`覆盖：` 已标
+- [ ] 禁用模式：`check:patterns`（FP-01～07：PASS / MANUAL+留证 / 豁免）
+- [ ] `bash __BASE_REL__/scripts/check-base-sync.sh --require-headers .`
+- [ ] `bash __BASE_REL__/scripts/check-test-artifacts.sh --strict --require-headers .`
+- [ ] 上生产时另勾 §2.9 / `__BASE_REL__/templates/release-checklist.md`
+
+## 豁免（如有）
+
+- 原因 / 风险 / 补测计划 / 负责人 / 有效期（台账编号）：

@@ -1,0 +1,67 @@
+# Base bundle CHANGELOG
+
+当前版本见 [VERSION](./VERSION)。各约束文档另有文内 §版本记录；本文件汇总 **bundle** 级变更，供业务工程升级对照。
+
+## 升级步骤（通用）
+
+1. 读本文件对应版本条目与「破坏性」标记  
+2. 更新业务工程 `AGENTS.md` 中 bundle 与各文档版本号  
+3. 同步 `.cursor/rules/base-governance.mdc`、`base-test-gates.mdc`、`.github/pull_request_template.md`、已播种模块 `TestCase.md` 头  
+4. 跑 `bash ../base/scripts/check-base-sync.sh --require-headers .`（须全绿）  
+5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
+6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
+
+## 1.38.1 — 2026-11-30
+
+- **04** → `1.35.1`：**稳定窗口勘误**（不改门禁条数、不动 §2.6 行名）——§8.1 补 N/A 核对；§2.8 承认 FP `MANUAL`；§1.0/§7 与 §2「通过或 N/A」对齐；§7 脚本补 `--require-headers` 并去掉「推荐」；WARN 扩大口径统一；tag **自 1.38.0 起**；§10 一次通过率含合法 N/A；稳定窗口退出 Owner/复核约定
+- **制品**：`link-to-project.sh` 按 templates 全量播种（gates/PR/FP/基线/CI/exemptions/quality-reviews）+ sync 自验；`fixtures/link-seed.sh`；Base `.github/pull_request_template.md` + `CODEOWNERS` + `base-branch-protection.md`；CI `bash -n`
+- **延期（下周期）**：`report-metrics.sh`、fixtures 扩容、抽查符合率、bundle 节奏策略
+
+## 1.38.0 — 2026-11-30
+
+- **04** → `1.35.0`：**收口稳定版**——FP 判定形态（grep/依赖分析/人工）+白名单；§2「通过或 N/A」措辞；产品代码 diff 定义；豁免≠成本阀；TOC 全显式锚点；制品逐项列举；补 1.34.0 `退役：` 前缀
+- **制品**：`--exact` 棘轮；缺头始终 WARN；`--update-baseline` 默认采集头；`fixtures/run.sh`；§10 WARN 燃尽指标；example-pr 占位符；Base 须 git+tag+CI（§9 / maintainer 首条）
+- **稳定窗口：** 自本 bundle 起 **7 日内除勘误不发新机制版**（仅 typo/脚本真 bug），便于业务仓消化 1.35→1.38 升级欠账
+- **破坏性：** 主干若切 `--exact`，修掉 WARN 后须缩小基线否则红；`check-base-self` 在无 git 时失败
+
+## 1.37.0 — 2026-11-30
+
+- **04** → `1.34.0`：**只修矛盾、不扩机制**——① 变异抽查仅写路径 P0 强制（§2.6.2 与 §1.1/§2.6.5 对齐；P2 不强制）；② 六门禁增加「不适用声明」列并与 §7 对齐；③ 门禁 6 改为引用 `templates/forbidden-patterns.md`（FP-01～07）可复现枚举
+- **制品**：新增 `forbidden-patterns.md`；术语表补 WARN 基线模板路径；§2.9 稳定锚点 `sec-2-9`；去「silently」
+- **明确延期**：项目 profile（demo/internal/prod）、大段去重、覆盖率流程瘦身——见 04 §0.4，下周期再议
+
+## 1.36.0 — 2026-11-30
+
+- **04** → `1.33.0`：工具真实覆盖度——豁免有效期按表头定位（防 $8/$9 错列）；WARN **指纹集合**棘轮（禁纯计数）；模块 TestCase 版本头强制（`--require-headers`）；`check-base-self.sh`；CI 二次 checkout Base + coverage 占位；§2.6.3 补缺陷/时钟/UI 步骤表头；§10 允许模板拆行
+- **制品**：`check-test-artifacts` 指纹基线；`check-base-sync --require-headers`；`fixtures/exemptions-expired.md`；`maintainer-checklist` 补全制品清单；`warn-baseline.example.txt` 改为指纹示例
+- **破坏性**：`--strict` 不再接受整数基线；缺 TestCase 版本头在 `--require-headers`/`--strict` 下计错/WARN；业务仓须二次 checkout 或 submodule 才能跑 Base 脚本
+
+## 1.35.0 — 2026-11-30
+
+- **04** → `1.32.0`：执行闭环（多文件 sync、artifacts `--strict`、§2.6.1 补行义务、§2.9↔§10、§8.2 CI、maintainer-checklist、术语）
+- **制品**：`check-base-sync` 多文件；`check-test-artifacts --strict` / `--update-baseline`；`maintainer-checklist.md`（原 publish-checklist 改名）；`ci-workflow.yml`
+- **破坏性**：`check-base-sync` 现对 PR 模板 / gates / 带版本号的 TestCase 头漂移会 **fail**（不再只校 AGENTS）
+
+## 1.34.0 — 2026-11-30
+
+- **04** → `1.31.0`：§1.0.1 四步序证据；P0 写/读分档；账务子勾选；角色路径；`quality-review.md`
+
+## 1.33.0 — 2026-11-30
+
+- **04** → `1.30.0`：§1.0 修改四步序
+
+## 1.32.0 — 2026-11-30
+
+- **04** → `1.29.0`：§0 导航；业财五要点；§8.1；§10；制品脚本初版
+
+## 1.31.0 — 2026-11-30
+
+- **04** → `1.28.0`：§1.1 P0；§2.9 发版；逃逸止损
+
+## 1.30.0 — 2026-11-30
+
+- **04** → `1.27.0`：`覆盖：` 唯一追溯；分层；三行替代
+
+## 更早
+
+- 见各文档文内版本表。
