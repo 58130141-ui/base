@@ -11,6 +11,12 @@
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
 
+## 1.42.0 — 2026-12-02
+
+- **04** → `1.39.0`：**门禁机器强制加深**——① §8.2 required 增 `smoke-api`；② 覆盖率未落地**日落默认 2027-03-02**，P0 变异地板 **≥3**；③ 业务侧强制播种 `<!-- base-sync -->`；④ artifacts：扫根加 `packages/`、补 `*.spec.ts`/`*.test.js`/`*Test.kt`、未自动化表头+非空校验、`--update-baseline` 默认拒增大（须 `--allow-grow`）；⑤ 检出 Base 却无 tag 钉 → **ERROR**；⑥ 澄清 §2.6.1「命中即停」≠只测一行
+- **破坏性（机检）：** 无 tag 的 Base checkout、基线抬高无 `--allow-grow`、未自动化表结构不合规 → 红；业务仓须加 `smoke-api` job 与 `api:smoke:ci`
+- **业务仓升级：** bundle `1.42.0`（04=`1.39.0`）；workflow tag→`1.42.0`；补机器头；接入 smoke CI；声明覆盖率日落日
+
 ## 1.41.0 — 2026-12-02
 
 - **04** → `1.38.0`：**机检防漂移 / 制品假阳性**——① 文首 `<!-- base-doc: 04=… -->` + `scripts/lib-base-meta.sh`（sync/self-check 共用）；② `check-base-sync` 校验业务仓 workflow `refs/tags/x.y.z`＝`VERSION`；③ `check-test-artifacts` 扫 `apps/`+`modules/`、去掉 `head -500` 截断、版本头兼容 `<!-- base-sync -->`；④ stub/§2.6.4：未自动化节无事项写「无」，禁止删节

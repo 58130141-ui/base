@@ -1,5 +1,7 @@
 # AGENTS
 
+<!-- base-sync: bundle=__BUNDLE__ 04=__DOC04__ -->
+
 本项目依赖 **Base**（质量底座）。所有 Agent / 开发者必须遵守：
 
 | 文档 | 路径 |

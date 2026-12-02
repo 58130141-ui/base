@@ -129,9 +129,20 @@ done < <(find "$PROJECT/docs" -name 'TestCase.md' 2>/dev/null || true)
 wf="$PROJECT/.github/workflows/base-gates.yml"
 if [[ -f "$wf" ]]; then
   checked=$((checked + 1))
+  # 检出 Base：path: base / path: base-checkout / repository: …/base
+  checks_out_base=0
+  if grep -qE 'path:[[:space:]]*base(-checkout)?[[:space:]]*$' "$wf" \
+    || grep -qE 'repository:[[:space:]]*.*[/]base[[:space:]]*$' "$wf"; then
+    checks_out_base=1
+  fi
   refs="$(grep -E 'refs/tags/[0-9]+\.[0-9]+\.[0-9]+' "$wf" | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | sort -u || true)"
   if [[ -z "$refs" ]]; then
-    echo "WARN: $wf: no refs/tags/x.y.z pin found (若 checkout Base 请钉 tag=$EXPECTED)" >&2
+    if [[ "$checks_out_base" -eq 1 ]]; then
+      echo "ERROR: $wf: checks out Base but no refs/tags/x.y.z pin (须钉 tag=${EXPECTED}；禁止 ref: main)" >&2
+      errs=$((errs + 1))
+    else
+      echo "WARN: $wf: no refs/tags/x.y.z pin found (若 checkout Base 请钉 tag=$EXPECTED)" >&2
+    fi
   else
     while IFS= read -r tag; do
       [[ -z "$tag" ]] && continue

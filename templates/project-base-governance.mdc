@@ -3,6 +3,8 @@ description: 业务工程必须遵守 Base 质量约束
 alwaysApply: true
 ---
 
+<!-- base-sync: bundle=__BUNDLE__ 04=__DOC04__ -->
+
 # 依赖 Base 约束（强制）
 
 本工程依赖 Base `__BUNDLE__`（路径相对本仓库根）：

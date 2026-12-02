@@ -1,5 +1,6 @@
 # 示例：GitHub Actions 最低编排（对照 Base 04 §8.2）
 # 假设业务仓与 Base 为 sibling：checkout 两次；或改用 submodule path。
+# link-to-project 会把 path: base 与 bash base/scripts 改成相对路径。
 name: base-gates
 on:
   pull_request:
@@ -9,10 +10,11 @@ on:
 # 建议 branch protection required checks:
 #   - unit-api
 #   - unit-web
+#   - smoke-api   # 门禁 4：起服务 + health + 登录 + 主列表
 #   - base-sync
 #   - test-artifacts
 #   - patterns
-#   - coverage (可先允许 continue-on-error，直至 JaCoCo/c8 落地)
+#   - coverage (可先 continue-on-error，直至覆盖率工具落地；日落见 04 §2.2)
 
 jobs:
   unit-api:
@@ -29,6 +31,23 @@ jobs:
       - name: Web unit tests
         run: npm run web:test
 
+  smoke-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: API smoke (start + health + login + list)
+        run: |
+          # 子项目须提供可引用命令（例：npm run api:smoke:ci），内含起服务与冒烟脚本
+          if npm run | grep -q 'api:smoke:ci'; then
+            npm run api:smoke:ci
+          elif npm run | grep -q 'api:smoke'; then
+            echo "WARN: api:smoke 假定服务已启动；建议提供 api:smoke:ci（起服务+冒烟）"
+            npm run api:smoke
+          else
+            echo "ERROR: missing api:smoke / api:smoke:ci (04 §2.4 / §8.2)" >&2
+            exit 1
+          fi
+
   base-sync:
     runs-on: ubuntu-latest
     steps:
@@ -37,6 +56,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/base
+          ref: refs/tags/__BUNDLE__
           path: base
           # 私有仓请改 token；monorepo 内则删除本 step，改 run 路径为 ./base 或相对路径
       - name: Multi-file Base sync
@@ -50,6 +70,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/base
+          ref: refs/tags/__BUNDLE__
           path: base
       - name: Artifacts fingerprint ratchet
         run: |
@@ -65,10 +86,10 @@ jobs:
 
   coverage:
     runs-on: ubuntu-latest
-    continue-on-error: true # 工具未落地前不阻断；落地后去掉本行并接入 JaCoCo/c8
+    continue-on-error: true # 工具未落地前不阻断；日落见 04 §2.2；落地后去掉本行并接入 JaCoCo/c8
     steps:
       - uses: actions/checkout@v4
       - name: Coverage placeholder
         run: |
           echo "TODO: mvn jacoco:report / npx c8 npm run web:test"
-          echo "写路径 P0 在无报告前须变异留证（04 §2.2）"
+          echo "写路径 P0 在无报告前须变异留证（≥3 mutant；04 §2.2）"

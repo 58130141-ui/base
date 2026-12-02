@@ -4,6 +4,8 @@ globs: "{apps/**/*,docs/**/*,**/TestCase.md}"
 alwaysApply: false
 ---
 
+<!-- base-sync: bundle=__BUNDLE__ 04=__DOC04__ -->
+
 # Base 测试门禁（`04.Test Constraints`）
 
 提交或开 PR 前对照：`__BASE_REL__/04.Test Constraints.md`（文档 `__DOC04__` / bundle `__BUNDLE__`）。速查见 `04` §0。
