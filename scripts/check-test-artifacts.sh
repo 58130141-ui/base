@@ -68,7 +68,8 @@ fp_count() {
     echo 0
     return 0
   fi
-  grep -vE '^[[:space:]]*(#|$)' "$f" 2>/dev/null | sort -u | wc -l | tr -d ' '
+  # grep 无匹配时 exit 1；pipefail 下须 || true
+  grep -vE '^[[:space:]]*(#|$)' "$f" 2>/dev/null | sort -u | wc -l | tr -d ' ' || true
 }
 
 has_version_header() {
@@ -85,18 +86,20 @@ check_unautomated_table() {
     return 0
   fi
   local awk_out
+  # insec 后遇任意新标题立即 exit（禁止吞掉后续正文表造成假阴性）
   awk_out="$(awk '
     BEGIN { insec=0; hdr=0; reason=0; evid=0; tc=0; rows=0; empty_ok=0; bad=0 }
     /^#{1,4}[[:space:]]/ {
-      if (insec && hdr) { exit }
-      if ($0 ~ /未自动化/) { insec=1; next }
-      if (insec && hdr) { exit }
+      if ($0 ~ /未自动化/) {
+        insec=1; hdr=0; reason=0; evid=0; tc=0; rows=0; empty_ok=0; bad=0
+        next
+      }
+      if (insec) exit
     }
     insec && /^\|/ {
       line=$0
       if (line ~ /^[[:space:]]*\|[[:space:]]*-+/) next
       n=split(line, a, "|")
-      # a[1] empty before first |
       if (!hdr) {
         for (i=2; i<n; i++) {
           g=a[i]; gsub(/[[:space:]]/, "", g)
@@ -107,7 +110,6 @@ check_unautomated_table() {
         if (reason && evid) { hdr=1; next }
         next
       }
-      # data row
       id=a[tc>0?tc:2]; gsub(/^[[:space:]]+|[[:space:]]+$/, "", id)
       r=a[reason]; gsub(/^[[:space:]]+|[[:space:]]+$/, "", r)
       e=a[evid]; gsub(/^[[:space:]]+|[[:space:]]+$/, "", e)
@@ -118,7 +120,8 @@ check_unautomated_table() {
       if (e == "" || e == "—" || e == "-") bad++
     }
     END {
-      if (!hdr) print "NO_HDR"
+      if (!insec) print "NO_SEC"
+      else if (!hdr) print "NO_HDR"
       else if (rows == 0) print "NO_ROWS"
       else if (empty_ok && rows == 1) print "OK_EMPTY"
       else if (bad > 0) print "BAD_CELLS:" bad
@@ -126,6 +129,9 @@ check_unautomated_table() {
     }
   ' "$tc")"
   case "$awk_out" in
+    NO_SEC)
+      warn "$rel: missing 「未自动化」登记表（无事项亦须保留表并写「无」；禁止删节；04 §2.6.4）"
+      ;;
     NO_HDR)
       warn "$rel: 「未自动化」缺表头（须含「原因」与「留证/补测」列；04 §2.6.4）"
       ;;

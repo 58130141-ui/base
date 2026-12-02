@@ -35,9 +35,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: API smoke (start + health + login + list)
+      - name: API smoke (start + health + login + 代表主列表)
         run: |
-          # 子项目须提供可引用命令（例：npm run api:smoke:ci），内含起服务与冒烟脚本
+          # 子项目须提供可引用命令（例：npm run api:smoke:ci），内含起服务与代表主列表冒烟
           if npm run | grep -q 'api:smoke:ci'; then
             npm run api:smoke:ci
           elif npm run | grep -q 'api:smoke'; then
@@ -47,6 +47,7 @@ jobs:
             echo "ERROR: missing api:smoke / api:smoke:ci (04 §2.4 / §8.2)" >&2
             exit 1
           fi
+# 建议失败时 upload-artifact 冒烟 api.log（见业务仓 smoke-api job）
 
   base-sync:
     runs-on: ubuntu-latest

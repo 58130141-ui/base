@@ -11,6 +11,12 @@
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
 
+## 1.43.0 — 2026-12-02
+
+- **04** → `1.40.0`：**机检真阴性与冒烟口径**——① 未自动化 awk：`insec` 后任意新标题即停（防吞正文表假阴性）；② fixtures 覆盖 NO_HDR/NO_ROWS/BAD_CELLS/OK_EMPTY/`--allow-grow`/未钉 tag ERROR；③ `check-base-self` 断言 CI 模板含 `smoke-api` + `refs/tags/__BUNDLE__` + `--allow-grow`；④ 冒烟改为**代表主列表**（模块列表归门禁 5）；⑤ §8.2 改为硬措辞 + 私仓 Free 等价替代；⑥ diff 覆盖=变更行；变异须覆盖不同变更分支
+- **破坏性（机检）：** 缺表头的「未自动化」节现在会 WARN（此前可能误绿）
+- **业务仓升级：** bundle `1.43.0`（04=`1.40.0`）；workflow tag→`1.43.0`；AGENTS 写明代表主列表；smoke 失败保留/上传 `api.log`
+
 ## 1.42.0 — 2026-12-02
 
 - **04** → `1.39.0`：**门禁机器强制加深**——① §8.2 required 增 `smoke-api`；② 覆盖率未落地**日落默认 2027-03-02**，P0 变异地板 **≥3**；③ 业务侧强制播种 `<!-- base-sync -->`；④ artifacts：扫根加 `packages/`、补 `*.spec.ts`/`*.test.js`/`*Test.kt`、未自动化表头+非空校验、`--update-baseline` 默认拒增大（须 `--allow-grow`）；⑤ 检出 Base 却无 tag 钉 → **ERROR**；⑥ 澄清 §2.6.1「命中即停」≠只测一行
