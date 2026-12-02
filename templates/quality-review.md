@@ -31,6 +31,7 @@ bash ../base/scripts/report-metrics.sh .
 | 逃逸修复中位日历日 | | P0≤3 / P1≤7 | | | |
 | 制品 WARN 指纹存量（行数） | | | | | `docs/base-warn-baseline.txt` |
 | WARN 指纹净变化（相对上期） | | ≤0 | | | 降=改善；增=恶化 |
+| diff file_missing 未匹配率 | | ≤15% | | | coverage 日志 `java_file_missing`+`web_file_missing` |
 
 ## 门禁真实性抽查（每季度 ≥3 PR）
 

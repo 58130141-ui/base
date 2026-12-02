@@ -236,6 +236,77 @@ out="$(bash "$DIFF" --base HEAD~1 --min 70 "$srcp" 2>&1 || true)"
 echo "$out" | grep -q 'product_changed_lines: [1-9]' || failf "src/ layout: expected product changes (got: $out)"
 okf "diff-cover src/ layout"
 
+# 8f) 混合变更 fail-closed：有 Web LCOV 但无 JaCoCo → 必须失败
+mix="$tmpdir/mixed"
+mkdir -p "$mix/apps/api/src/main/java/com/ex" "$mix/apps/web/src" "$mix/apps/web/coverage"
+git -C "$mix" init -q
+git -C "$mix" config user.email "t@example.com"
+git -C "$mix" config user.name "t"
+printf 'class A { int x(){return 1;} }\n' > "$mix/apps/api/src/main/java/com/ex/A.java"
+printf 'export const n = 1\n' > "$mix/apps/web/src/a.ts"
+git -C "$mix" add -A && git -C "$mix" commit -qm m0
+printf 'class A { int x(){return 2;} }\n' > "$mix/apps/api/src/main/java/com/ex/A.java"
+printf 'export const n = 2\n' > "$mix/apps/web/src/a.ts"
+git -C "$mix" add -A && git -C "$mix" commit -qm m1
+cat > "$mix/apps/web/coverage/lcov.info" <<'EOF'
+SF:apps/web/src/a.ts
+DA:1,1
+end_of_record
+EOF
+out="$(bash "$DIFF" --base HEAD~1 --min 70 --lcov "$mix/apps/web/coverage/lcov.info" "$mix" 2>&1 || true)"
+echo "$out" | grep -qE 'ERROR:.*JaCoCo' || failf "mixed java-missing: expected JaCoCo ERROR (got: $out)"
+# 对称：有 JaCoCo 无 LCOV（删 lcov，给 jacoco）
+mkdir -p "$mix/apps/api/target/site/jacoco"
+cat > "$mix/apps/api/target/site/jacoco/jacoco.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE report PUBLIC "-//JACOCO//DTD Report 1.1//EN" "report.dtd">
+<report name="t"><package name="com/ex"><sourcefile name="A.java"><line nr="1" mi="0" ci="5" mb="0" cb="2"/></sourcefile></package></report>
+EOF
+rm -f "$mix/apps/web/coverage/lcov.info"
+out="$(bash "$DIFF" --base HEAD~1 --min 70 --jacoco "$mix/apps/api/target/site/jacoco/jacoco.xml" "$mix" 2>&1 || true)"
+echo "$out" | grep -qE 'ERROR:.*lcov|ERROR:.*LCOV|ERROR:.*web' || failf "mixed web-missing: expected LCOV ERROR (got: $out)"
+okf "diff-cover mixed-facet fail-closed"
+
+# 8g) 类型-only TS：文件在 LCOV 但改动行无 DA → OK
+ty="$tmpdir/typeonly"
+mkdir -p "$ty/apps/web/src" "$ty/apps/web/coverage"
+git -C "$ty" init -q
+git -C "$ty" config user.email "t@example.com"
+git -C "$ty" config user.name "t"
+printf 'export type T = { a: number }\nexport const n = 1\n' > "$ty/apps/web/src/a.ts"
+git -C "$ty" add -A && git -C "$ty" commit -qm t0
+printf 'export type T = { a: number; b: string }\nexport const n = 1\n' > "$ty/apps/web/src/a.ts"
+git -C "$ty" add -A && git -C "$ty" commit -qm t1
+cat > "$ty/apps/web/coverage/lcov.info" <<'EOF'
+SF:apps/web/src/a.ts
+DA:2,1
+end_of_record
+EOF
+out="$(bash "$DIFF" --base HEAD~1 --min 70 --lcov "$ty/apps/web/coverage/lcov.info" "$ty" 2>&1 || true)"
+echo "$out" | grep -qE 'OK:|type-only|non-exec' || failf "type-only TS: expected OK (got: $out)"
+echo "$out" | grep -qE 'ERROR:' && failf "type-only TS: unexpected ERROR (got: $out)" || true
+okf "diff-cover type-only TS"
+
+# 8h) 新文件不在 LCOV，即使另有覆盖行 → ERROR
+nu="$tmpdir/newfile"
+mkdir -p "$nu/apps/web/src" "$nu/apps/web/coverage"
+git -C "$nu" init -q
+git -C "$nu" config user.email "t@example.com"
+git -C "$nu" config user.name "t"
+printf 'export const n = 1\n' > "$nu/apps/web/src/a.ts"
+git -C "$nu" add -A && git -C "$nu" commit -qm n0
+printf 'export const n = 2\n' > "$nu/apps/web/src/a.ts"
+printf 'export const m = 1\n' > "$nu/apps/web/src/b.ts"
+git -C "$nu" add -A && git -C "$nu" commit -qm n1
+cat > "$nu/apps/web/coverage/lcov.info" <<'EOF'
+SF:apps/web/src/a.ts
+DA:1,1
+end_of_record
+EOF
+out="$(bash "$DIFF" --base HEAD~1 --min 70 --lcov "$nu/apps/web/coverage/lcov.info" "$nu" 2>&1 || true)"
+echo "$out" | grep -qE 'ERROR:.*not present in LCOV|ERROR:.*MISS-FILE|ERROR:.*web' || failf "new file missing: expected ERROR (got: $out)"
+okf "diff-cover new-file missing fails"
+
 if [[ "$errs" -gt 0 ]]; then
   echo "FAILED: fixtures ($errs)" >&2
   exit 1

@@ -112,6 +112,7 @@ refs=(
   scripts/check-base-sync.sh
   scripts/check-test-artifacts.sh
   scripts/check-diff-coverage.sh
+  scripts/install-osv-scanner.sh
   scripts/check-base-self.sh
   scripts/lib-base-meta.sh
   scripts/link-to-project.sh
@@ -119,6 +120,7 @@ refs=(
   scripts/fixtures/run.sh
   scripts/fixtures/link-seed.sh
   scripts/fixtures/exemptions-expired.md
+  templates/ci-release-sca.yml
 )
 for r in "${refs[@]}"; do
   if [[ ! -f "$r" ]]; then
@@ -127,7 +129,7 @@ for r in "${refs[@]}"; do
 done
 ok "all listed templates/scripts exist"
 
-for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts check-diff-coverage release-checklist forbidden-patterns link-to-project p0-write-recipes report-metrics module-testcase-stub smoke-api allow-grow gitleaks.toml gitleaks; do
+for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts check-diff-coverage install-osv-scanner release-checklist forbidden-patterns link-to-project p0-write-recipes report-metrics module-testcase-stub smoke-api allow-grow gitleaks.toml gitleaks ci-release-sca; do
   if ! grep -q "$needle" "$DOC04"; then
     fail "04 body missing mention of $needle"
   fi
@@ -169,6 +171,29 @@ if ! grep -q 'osv-scanner' templates/ci-workflow.yml; then
   fail "templates/ci-workflow.yml sca missing osv-scanner"
 else
   ok "ci-workflow sca uses osv-scanner"
+fi
+if ! grep -q 'scan source' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml must use 'osv-scanner scan source' (v2 CLI)"
+else
+  ok "ci-workflow osv uses scan source"
+fi
+if ! grep -q 'SHA256SUMS\|install-osv-scanner' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml must install osv via install-osv-scanner / SHA256"
+else
+  ok "ci-workflow osv install verifies SHA256"
+fi
+if ! grep -q 'RUNNER_TEMP' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml osv must install under RUNNER_TEMP (not /usr/local)"
+else
+  ok "ci-workflow osv uses RUNNER_TEMP"
+fi
+if ! grep -q 'scan source' templates/ci-release-sca.yml; then
+  fail "templates/ci-release-sca.yml missing scan source"
+fi
+if grep -q 'continue-on-error: true' templates/ci-release-sca.yml; then
+  fail "templates/ci-release-sca.yml must NOT use continue-on-error"
+else
+  ok "ci-release-sca is hard (no continue-on-error)"
 fi
 # coverage job must be runnable out of the box
 cov_block="$(awk '/^  coverage:/{p=1} p&&/^  [a-z]/{if(!/^  coverage:/) exit} p' templates/ci-workflow.yml)"

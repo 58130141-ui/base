@@ -247,11 +247,12 @@ def resolve_lcov_file(path: str):
             return key
     return None
 
-# Accumulators: branch units preferred; line units when no branch data
+# Accumulators: branch units preferred; line units when no branch data.
+# file_missing = 源文件不在报告（真缺测）；nonexec = 文件在报告但改动行无 DA/BRDA（类型/注释）
 unit_hit = 0.0
 unit_total = 0.0
-line_hit = line_miss = 0
-java_no_data = web_no_data = 0
+java_file_missing = java_nonexec = 0
+web_file_missing = web_nonexec = 0
 details = []
 mode_branch = 0
 mode_line = 0
@@ -261,8 +262,13 @@ for path, lines in sorted(changed.items()):
     for ln in sorted(lines):
         if ext in {".java", ".kt"}:
             jm = resolve_jacoco(path)
-            if jm is None or ln not in jm:
-                java_no_data += 1
+            if jm is None:
+                java_file_missing += 1
+                if len(details) < 40:
+                    details.append(f"  MISS-FILE {path}:{ln} (not in JaCoCo)")
+                continue
+            if ln not in jm:
+                java_nonexec += 1
                 continue
             covered_line, cb, mb = jm[ln]
             if cb + mb > 0:
@@ -275,20 +281,17 @@ for path, lines in sorted(changed.items()):
                 unit_total += 1
                 unit_hit += 1 if covered_line else 0
                 mode_line += 1
-                if not covered_line:
-                    line_miss += 1
-                    if len(details) < 40:
-                        details.append(f"  MISS-LINE {path}:{ln}")
-                else:
-                    line_hit += 1
+                if not covered_line and len(details) < 40:
+                    details.append(f"  MISS-LINE {path}:{ln}")
         elif ext in {".ts", ".tsx", ".js", ".jsx"}:
             key = resolve_lcov_file(path)
             if key is None:
-                web_no_data += 1
+                web_file_missing += 1
+                if len(details) < 40:
+                    details.append(f"  MISS-FILE {path}:{ln} (not in LCOV)")
                 continue
             brs = lcov_br.get(key, {}).get(ln)
             if brs:
-                # taken: '-' = not executed, '0' = not taken, >0 = taken
                 total_b = len(brs)
                 hit_b = sum(1 for t in brs if t not in ("-", "0"))
                 unit_total += total_b
@@ -301,57 +304,62 @@ for path, lines in sorted(changed.items()):
                 unit_total += 1
                 unit_hit += 1 if hit else 0
                 mode_line += 1
-                if not hit:
-                    line_miss += 1
-                    if len(details) < 40:
-                        details.append(f"  MISS-LINE {path}:{ln}")
-                else:
-                    line_hit += 1
+                if not hit and len(details) < 40:
+                    details.append(f"  MISS-LINE {path}:{ln}")
             else:
-                web_no_data += 1
+                # 文件在 LCOV，改动行无 DA/BRDA → 类型-only / 非可执行，跳过
+                web_nonexec += 1
         else:
             continue
 
 pct = (100.0 * unit_hit / unit_total) if unit_total else 0.0
+java_no_data = java_file_missing + java_nonexec
+web_no_data = web_file_missing + web_nonexec
 print(f"measured_units: {unit_total:g}  hit: {unit_hit:g}  (branch_lines={mode_branch} line_fallback={mode_line})")
 print(f"diff_branch_cover: {pct:.1f}%  (min {min_pct:g}%; line-only fallback when no branch points)")
+print(
+    f"java_file_missing: {java_file_missing}  java_nonexec: {java_nonexec}  "
+    f"web_file_missing: {web_file_missing}  web_nonexec: {web_nonexec}"
+)
 print(f"java_no_data: {java_no_data}  web_no_data: {web_no_data}")
 for d in details:
     print(d)
 
 rc = 0
+errors = []
 java_changed = any(Path(p).suffix.lower() in {".java", ".kt"} for p in changed)
 web_changed = any(Path(p).suffix.lower() in {".ts", ".tsx", ".js", ".jsx"} for p in changed)
 jacoco_ok = bool(jacoco and Path(jacoco).is_file() and jacoco_map)
 lcov_ok = bool(lcov and Path(lcov).is_file() and lcov_lines)
 
-if unit_total == 0:
-    if java_changed and fail_no_data_java and not jacoco_ok:
-        print("ERROR: Java/Kotlin product lines changed but JaCoCo report missing/unusable", file=sys.stderr)
-        rc = 1
-    elif web_changed and fail_no_data_web and not lcov_ok:
-        print("ERROR: web/TS product lines changed but lcov.info missing — run web:coverage (c8)", file=sys.stderr)
-        rc = 1
-    elif web_changed and web_no_data > 0 and fail_no_data_web:
-        print("ERROR: web/TS changed lines not found in LCOV", file=sys.stderr)
-        rc = 1
-    elif java_changed and java_no_data > 0 and fail_no_data_java and jacoco_ok:
-        # only non-executable edits
-        print("OK: no measurable executable units in diff (comments/non-exec)")
-        rc = 0
-    else:
-        print("OK: no measurable executable units in diff")
-        rc = 0
-elif pct + 1e-9 < min_pct:
-    print(f"ERROR: diff branch cover {pct:.1f}% < {min_pct:g}%", file=sys.stderr)
-    rc = 1
-else:
-    print("OK: diff cover meets threshold")
+# 语言面独立 fail-closed（与 unit_total 无关；禁止一侧覆盖掩盖另一侧缺报告）
+if java_changed and fail_no_data_java and not jacoco_ok:
+    errors.append("Java/Kotlin product lines changed but JaCoCo report missing/unusable")
+if web_changed and fail_no_data_web and not lcov_ok:
+    errors.append("web/TS product lines changed but lcov.info missing — run web:coverage (c8)")
+if java_changed and fail_no_data_java and jacoco_ok and java_file_missing > 0:
+    errors.append(f"Java/Kotlin changed lines in files not present in JaCoCo ({java_file_missing})")
+if web_changed and fail_no_data_web and lcov_ok and web_file_missing > 0:
+    errors.append(f"web/TS changed lines in files not present in LCOV ({web_file_missing})")
 
-if java_no_data > 0:
-    print(f"NOTE: {java_no_data} java/kt changed lines not in JaCoCo (non-executable or unmatched)")
-if web_no_data > 0:
-    print(f"NOTE: {web_no_data} web changed lines not in LCOV")
+if unit_total > 0 and pct + 1e-9 < min_pct:
+    errors.append(f"diff branch cover {pct:.1f}% < {min_pct:g}%")
+
+if errors:
+    for e in errors:
+        print(f"ERROR: {e}", file=sys.stderr)
+    rc = 1
+elif unit_total > 0:
+    print("OK: diff cover meets threshold")
+elif java_nonexec or web_nonexec:
+    print("OK: no measurable executable units (type-only / comments / non-exec)")
+else:
+    print("OK: no measurable executable units in diff")
+
+if java_nonexec > 0:
+    print(f"NOTE: {java_nonexec} java/kt changed lines non-executable in JaCoCo (skipped)")
+if web_nonexec > 0:
+    print(f"NOTE: {web_nonexec} web changed lines non-executable in LCOV (type-only/skipped)")
 
 sys.exit(rc)
 PY

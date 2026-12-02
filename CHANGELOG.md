@@ -11,6 +11,12 @@
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
 
+## 1.48.0 — 2026-12-02
+
+- **04** → `1.45.0`：**fail-closed 修补**——① diff-cover **按语言面**独立缺报告失败（混合变更不可互相掩盖）；② 类型-only / 非可执行行跳过；③ `osv-scanner scan source --format table -r .` + `install-osv-scanner.sh`（`$RUNNER_TEMP`+SHA256）；④ `templates/ci-release-sca.yml` 发版硬跑；⑤ §10 增 file_missing 未匹配率；⑥ self-check 验 osv 语法与 SHA256
+- **破坏性（机检）：** 混合 PR 缺任一侧面报告即红；坏 osv 命令不再“存在即绿”
+- **业务仓升级：** bundle `1.48.0`（04=`1.45.0`）；同步 sca 安装/命令；c8 建议 `--all`；接入或引用 release-sca
+
 ## 1.47.0 — 2026-12-02
 
 - **04** → `1.44.0`：**diff 闸硬化**——① 变更行**分支**覆盖（JaCoCo `cb/(cb+mb)`，无分支点退回行；LCOV BRDA/DA）；② `--strict`（无 merge-base 失败）+ `-z` 路径 + `src/` 产品根；③ Web 缺 `lcov.info` **硬失败**；④ `sca` 钉装 osv 扫 pom+lock（合入 soft / 发版硬）；⑤ gitleaks 白名单收窄 + PR 声明；⑥ NFR「不考核」计数台账行；⑦ fixture 补达标/低于/注释/LCOV/`src/`

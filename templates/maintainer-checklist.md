@@ -13,6 +13,6 @@
 - [ ] 检查 `scripts/link-to-project.sh`：**生成物集合**仍含 AGENTS、governance、test-gates、PR 模板、forbidden-patterns、warn-baseline、base-gates.yml、exemptions（勿只看文案）
 - [ ] 检查 `templates/` 全套（含 `project-*`、`base-branch-protection.md`、`forbidden-patterns.md`、本清单）
 - [ ] 检查 `.github/`：`pull_request_template.md`、`CODEOWNERS`、`workflows/base-self.yml`
-- [ ] **业务仓 CI：** `.github/workflows/base-gates.yml` 的 `refs/tags/<bundle>` 与本 `VERSION` 一致；检出 Base 未钉 tag 为 ERROR；**8 required**（含 `coverage --strict` / `secrets` 钉 SHA）；根窄白名单 `.gitleaks.toml`；`sca` soft（osv+npm）；发版清单含 browser/a11y + 不考核计数台账
+- [ ] **业务仓 CI：** `.github/workflows/base-gates.yml` 的 `refs/tags/<bundle>` 与本 `VERSION` 一致；**8 required**；`sca` soft 用 `scan source`+`install-osv-scanner`；发版有 `release-sca`（无 continue-on-error）；发版清单含 browser/a11y + 不考核计数
 - [ ] 业务工程版本头已同步（含 `<!-- base-sync -->`）；本地跑 sync / artifacts `--exact`（基线抬高须 `--allow-grow`）
 - [ ] 豁免/缺头/播种 fixture：`bash scripts/fixtures/run.sh` 与 `link-seed.sh`

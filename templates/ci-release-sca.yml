@@ -1,0 +1,33 @@
+# 发版硬跑 SCA（Base 04 §2.9 / §8.2）：无 continue-on-error。
+# 业务仓可复制为 .github/workflows/release-sca.yml，在发版 tag / workflow_dispatch 触发。
+name: release-sca
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*", "[0-9]+.[0-9]+.[0-9]+"]
+
+jobs:
+  sca-release:
+    runs-on: ubuntu-latest
+    # 发版硬门：禁止 continue-on-error
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout Base sibling
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/base
+          ref: refs/tags/__BUNDLE__
+          path: base
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - name: npm audit (high+)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Install osv-scanner (SHA256 verified)
+        run: |
+          DEST="$(bash base/scripts/install-osv-scanner.sh "$RUNNER_TEMP/osv-bin")"
+          echo "$DEST" >> "$GITHUB_PATH"
+      - name: OSV scan source (lockfiles + pom)
+        run: osv-scanner scan source --format table -r .

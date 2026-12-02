@@ -26,7 +26,7 @@
 - [ ] **「不考核」计数**已写入 `docs/quality-reviews/`（或本发版记录）台账行，可核验连续次数
 - [ ] **发布后观测窗口**：起止时间、值班人、看板/告警链接；窗口内异常升级路径已知
 - [ ] **灰度或等价**：流量比例或分批步骤；**kill switch / 特性开关关闭**步骤已知（或书面说明为何本版无开关）
-- [ ] **SCA**：前端 lockfile **与** 后端 pom/Gradle（`osv-scanner` / `npm audit` / dependency-check）无未处理高危；命中已修复或书面豁免（CVE/包名/有效期）
+- [ ] **SCA**：前端 lockfile **与** 后端 pom/Gradle 无未处理高危；优先跑 `release-sca` / `templates/ci-release-sca.yml`（**无** `continue-on-error`）；命中已修复或书面豁免（CVE/包名/有效期）
 
 ## 证据链接
 
