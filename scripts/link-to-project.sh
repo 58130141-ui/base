@@ -4,6 +4,8 @@
 set -euo pipefail
 
 BASE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib-base-meta.sh
+source "$BASE_ROOT/scripts/lib-base-meta.sh"
 TARGET="${1:-}"
 TPL="$BASE_ROOT/templates"
 
@@ -20,8 +22,8 @@ print(os.path.relpath(sys.argv[1], sys.argv[2]))
 PY
 )"
 BUNDLE="$(tr -d '[:space:]' < "$BASE_ROOT/VERSION")"
-DOC04="$(grep -E '^> Base `' "$BASE_ROOT/04.Test Constraints.md" | head -1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
-[[ -n "$DOC04" ]] || { echo "ERROR: cannot read 04 header version" >&2; exit 2; }
+DOC04="$(extract_base_doc04 "$BASE_ROOT/04.Test Constraints.md")"
+[[ -n "$DOC04" ]] || { echo "ERROR: cannot read 04 header version (need <!-- base-doc: 04=x.y.z -->)" >&2; exit 2; }
 
 subst() {
   # stdin → stdout; replace placeholders
