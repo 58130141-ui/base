@@ -5,11 +5,17 @@
 ## 升级步骤（通用）
 
 1. 读本文件对应版本条目与「破坏性」标记  
-2. 更新业务工程 `AGENTS.md` 中 bundle 与各文档版本号  
+2. 更新业务工程 `AGENTS.md` 中 **bundle** 与各文档版本号（对外以 bundle 为准）  
 3. 同步 `.cursor/rules/base-governance.mdc`、`base-test-gates.mdc`、`.github/pull_request_template.md`、已播种模块 `TestCase.md` 头  
 4. 跑 `bash ../base/scripts/check-base-sync.sh --require-headers .`（须全绿）  
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
+
+## 1.39.0 — 2026-12-02
+
+- **04** → `1.36.0`：**产品交付优化**（退出 1.38 稳定窗口）——① §1.2 / §0.1.2 **风险档** D/S/M/P0-R/P0-W，降日常 PR 仪式、禁止降档逃责；② **覆盖率工具态**（未落地则写路径 P0 唯一合法替代=变异留证，禁空头报告）；③ §3.0 **触发表**（按改动面勾选）；④ 冒烟/功能 **产品脸**（命令名 + ML-*）；⑤ 制品 `p0-write-recipes.md`、`module-testcase-stub.md`、`scripts/report-metrics.sh`；⑥ 对外同步强调 **bundle** 号
+- **非破坏性：** 既有六门禁条数不变；写路径 P0 硬项不减
+- **业务仓升级：** 改 AGENTS/rules/PR/TestCase 头至 bundle `1.39.0`（04=`1.36.0`）；PR 模板增加风险档；可选跑 `report-metrics.sh`
 
 ## 1.38.1 — 2026-11-30
 

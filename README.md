@@ -9,7 +9,7 @@
 | [01.Architecture Constraints.md](./01.Architecture%20Constraints.md) | 技术架构（分层+前后端）、安全、集成、可维护性、可靠性、选型、评审（业务域留给子项目） |
 | [02.UI Constraints.md](./02.UI%20Constraints.md) | 整体（顶栏、列布局、详情 A/B/C、§2.7）/ 交互（脏检测、Esc、初始焦点≠触碰）/ 控件（选择器、测宽含后缀/轨宽、**附着复合短控**、静态/动态分轨）/ 国际化 / 禁止清单 |
 | [03.Code Constraints.md](./03.Code%20Constraints.md) | 命名、单一职责、体积上限、输入零信任、API、OWASP Web 安全、禁止事项 |
-| [04.Test Constraints.md](./04.Test%20Constraints.md) | §1.0 四步序+证据；P0 写/读分档；六门禁+发版；业财子勾选；§10 度量 |
+| [04.Test Constraints.md](./04.Test%20Constraints.md) | §1.0 四步序+证据；§1.2 风险档；P0 写/读；六门禁+发版；§3 触发表；§10 度量 |
 | [CHANGELOG.md](./CHANGELOG.md) | **bundle** 级变更汇总（升级对照） |
 
 技术标识（目录/包前缀）建议统一用小写：`base`。展示名：`Base`。
@@ -71,8 +71,11 @@ bash ../base/scripts/check-base-sync.sh --require-headers .
 bash ../base/scripts/check-test-artifacts.sh --update-baseline --require-headers .
 bash ../base/scripts/check-test-artifacts.sh --strict --require-headers .   # PR
 # bash ../base/scripts/check-test-artifacts.sh --exact --require-headers .  # 主干
+# §10 最小取数（粘贴 quality-review）
+bash ../base/scripts/report-metrics.sh .
 ```
 
+写路径 P0 配方：`templates/p0-write-recipes.md`。新模块 TestCase 脚手架：`templates/module-testcase-stub.md`。  
 示例工作流：`templates/ci-workflow.yml`（含二次 checkout Base + coverage 占位）。
 
 ## 目录结构

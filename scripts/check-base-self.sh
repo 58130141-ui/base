@@ -85,6 +85,8 @@ refs=(
   templates/ci-workflow.yml
   templates/warn-baseline.example.txt
   templates/forbidden-patterns.md
+  templates/p0-write-recipes.md
+  templates/module-testcase-stub.md
   templates/AGENTS.md
   templates/project-base-governance.mdc
   templates/project-base-test-gates.mdc
@@ -97,6 +99,7 @@ refs=(
   scripts/check-test-artifacts.sh
   scripts/check-base-self.sh
   scripts/link-to-project.sh
+  scripts/report-metrics.sh
   scripts/fixtures/run.sh
   scripts/fixtures/link-seed.sh
   scripts/fixtures/exemptions-expired.md
@@ -108,7 +111,7 @@ for r in "${refs[@]}"; do
 done
 ok "all listed templates/scripts exist"
 
-for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts release-checklist forbidden-patterns link-to-project; do
+for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts release-checklist forbidden-patterns link-to-project p0-write-recipes report-metrics module-testcase-stub; do
   if ! grep -q "$needle" "$DOC04"; then
     fail "04 body missing mention of $needle"
   fi
