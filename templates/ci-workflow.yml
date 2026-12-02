@@ -10,11 +10,12 @@ on:
 # 建议 branch protection required checks:
 #   - unit-api
 #   - unit-web
-#   - smoke-api   # 门禁 4：起服务 + health + 登录 + 主列表
+#   - smoke-api   # 门禁 4：起服务 + health + 登录 + 代表主列表
 #   - base-sync
 #   - test-artifacts
 #   - patterns
-#   - coverage (可先 continue-on-error，直至覆盖率工具落地；日落见 04 §2.2)
+#   - secrets     # gitleaks
+#   - coverage    # 工具落地后 required；阈值见 04 §2.2 / 日落
 
 jobs:
   unit-api:
@@ -37,7 +38,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: API smoke (start + health + login + 代表主列表)
         run: |
-          # 子项目须提供可引用命令（例：npm run api:smoke:ci），内含起服务与代表主列表冒烟
           if npm run | grep -q 'api:smoke:ci'; then
             npm run api:smoke:ci
           elif npm run | grep -q 'api:smoke'; then
@@ -47,7 +47,13 @@ jobs:
             echo "ERROR: missing api:smoke / api:smoke:ci (04 §2.4 / §8.2)" >&2
             exit 1
           fi
-# 建议失败时 upload-artifact 冒烟 api.log（见业务仓 smoke-api job）
+      - name: Upload smoke api.log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-api-log
+          path: smoke-artifacts/api.log
+          if-no-files-found: ignore
 
   base-sync:
     runs-on: ubuntu-latest
@@ -59,7 +65,6 @@ jobs:
           repository: ${{ github.repository_owner }}/base
           ref: refs/tags/__BUNDLE__
           path: base
-          # 私有仓请改 token；monorepo 内则删除本 step，改 run 路径为 ./base 或相对路径
       - name: Multi-file Base sync
         run: bash base/scripts/check-base-sync.sh --require-headers .
 
@@ -75,7 +80,6 @@ jobs:
           path: base
       - name: Artifacts fingerprint ratchet
         run: |
-          # PR: --strict；主干可改为 --exact（集合全等，修掉 WARN 后须缩小基线）
           bash base/scripts/check-test-artifacts.sh --strict --require-headers .
 
   patterns:
@@ -85,12 +89,35 @@ jobs:
       - name: Forbidden patterns
         run: npm run check:patterns
 
-  coverage:
+  secrets:
     runs-on: ubuntu-latest
-    continue-on-error: true # 工具未落地前不阻断；日落见 04 §2.2；落地后去掉本行并接入 JaCoCo/c8
     steps:
       - uses: actions/checkout@v4
-      - name: Coverage placeholder
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Coverage reports
         run: |
-          echo "TODO: mvn jacoco:report / npx c8 npm run web:test"
-          echo "写路径 P0 在无报告前须变异留证（≥3 mutant；04 §2.2）"
+          if npm run | grep -q 'coverage'; then
+            npm run coverage
+          else
+            echo "ERROR: missing npm run coverage (api:coverage + web:coverage；04 §2.2)" >&2
+            exit 1
+          fi
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            **/jacoco/**
+            **/coverage/**
+          if-no-files-found: warn

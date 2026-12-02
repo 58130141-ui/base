@@ -125,14 +125,14 @@ for r in "${refs[@]}"; do
 done
 ok "all listed templates/scripts exist"
 
-for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts release-checklist forbidden-patterns link-to-project p0-write-recipes report-metrics module-testcase-stub smoke-api allow-grow; do
+for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts release-checklist forbidden-patterns link-to-project p0-write-recipes report-metrics module-testcase-stub smoke-api allow-grow gitleaks; do
   if ! grep -q "$needle" "$DOC04"; then
     fail "04 body missing mention of $needle"
   fi
 done
 ok "04 mentions key artifacts"
 
-# CI 模板不得退化：smoke-api + tag 占位 + artifacts 支持 --allow-grow
+# CI 模板不得退化：smoke-api + tag 占位 + secrets + coverage + upload + allow-grow
 if ! grep -q 'smoke-api' templates/ci-workflow.yml; then
   fail "templates/ci-workflow.yml missing smoke-api job"
 else
@@ -143,6 +143,16 @@ if ! grep -qE 'refs/tags/__BUNDLE__' templates/ci-workflow.yml; then
 else
   ok "ci-workflow pins refs/tags/__BUNDLE__"
 fi
+if ! grep -q 'gitleaks' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml missing gitleaks / secrets job"
+else
+  ok "ci-workflow has gitleaks"
+fi
+if ! grep -q 'upload-artifact' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml missing upload-artifact (smoke/coverage)"
+else
+  ok "ci-workflow has upload-artifact"
+fi
 if ! grep -q -- '--allow-grow' scripts/check-test-artifacts.sh; then
   fail "check-test-artifacts.sh missing --allow-grow"
 else
@@ -150,6 +160,9 @@ else
 fi
 if ! grep -q '代表主列表\|smoke-api' "$DOC04"; then
   fail "04 missing smoke 代表主列表 / smoke-api wording"
+fi
+if ! grep -q '观测窗口\|kill switch\|NFR 预算' "$DOC04"; then
+  fail "04 §2.9 missing 观测/NFR/kill switch wording"
 fi
 
 if ! grep -n '### 2.9' -A40 "$DOC04" | grep -q '§10'; then

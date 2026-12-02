@@ -11,6 +11,12 @@
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
 
+## 1.44.0 — 2026-12-02
+
+- **04** → `1.41.0`：**生产就绪最小增量**——① §8.2 将 `secrets`（gitleaks）与落地后的 `coverage` 列入硬性 job；② §2.9 / `release-checklist` 补发版 NFR 预算、发布后观测窗口、灰度/kill switch、回滚演练；③ §0.4 指向发版门而非「永久不管」；④ CI 模板含 smoke `upload-artifact` + coverage/secrets job
+- **非破坏性：** 六门禁条数不变；NFR/观测不进日常合入门禁
+- **业务仓升级：** bundle `1.44.0`（04=`1.41.0`）；接入 JaCoCo + Node `--experimental-test-coverage` 并去掉 coverage 占位；加 gitleaks job；gitignore `smoke-artifacts/` / `data/`
+
 ## 1.43.0 — 2026-12-02
 
 - **04** → `1.40.0`：**机检真阴性与冒烟口径**——① 未自动化 awk：`insec` 后任意新标题即停（防吞正文表假阴性）；② fixtures 覆盖 NO_HDR/NO_ROWS/BAD_CELLS/OK_EMPTY/`--allow-grow`/未钉 tag ERROR；③ `check-base-self` 断言 CI 模板含 `smoke-api` + `refs/tags/__BUNDLE__` + `--allow-grow`；④ 冒烟改为**代表主列表**（模块列表归门禁 5）；⑤ §8.2 改为硬措辞 + 私仓 Free 等价替代；⑥ diff 覆盖=变更行；变异须覆盖不同变更分支
