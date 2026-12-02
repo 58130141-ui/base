@@ -139,6 +139,23 @@ out="$(bash "$SYNC" --require-headers "$wfdir" 2>&1 || true)"
 echo "$out" | grep -qE 'no refs/tags|未钉|must.*tag|ERROR:.*refs/tags' || failf "untagged Base checkout: expected ERROR (got: $out)"
 okf "untagged Base checkout ERROR"
 
+# --- 8) diff-cover：无产品变更 → OK；有 Java 变更无 JaCoCo → ERROR ---
+DIFF="$ROOT/scripts/check-diff-coverage.sh"
+dc="$tmpdir/diffcover"
+mkdir -p "$dc/apps/api/src/main/java/com/ex"
+git -C "$dc" init -q
+git -C "$dc" config user.email "t@example.com"
+git -C "$dc" config user.name "t"
+printf 'class A { int x() { return 1; } }\n' > "$dc/apps/api/src/main/java/com/ex/A.java"
+git -C "$dc" add -A && git -C "$dc" commit -qm init
+out="$(bash "$DIFF" --base HEAD --min 70 "$dc" 2>&1 || true)"
+echo "$out" | grep -q 'no product source line changes' || failf "diff-cover empty: expected N/A OK (got: $out)"
+printf 'class A { int x() { return 2; } }\n' > "$dc/apps/api/src/main/java/com/ex/A.java"
+git -C "$dc" add -A && git -C "$dc" commit -qm change
+out="$(bash "$DIFF" --base HEAD~1 --min 70 "$dc" 2>&1 || true)"
+echo "$out" | grep -qE 'ERROR:.*JaCoCo|ERROR:.*diff line cover' || failf "diff-cover no jacoco: expected ERROR (got: $out)"
+okf "diff-cover empty + missing jacoco"
+
 if [[ "$errs" -gt 0 ]]; then
   echo "FAILED: fixtures ($errs)" >&2
   exit 1

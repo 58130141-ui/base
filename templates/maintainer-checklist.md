@@ -13,6 +13,6 @@
 - [ ] 检查 `scripts/link-to-project.sh`：**生成物集合**仍含 AGENTS、governance、test-gates、PR 模板、forbidden-patterns、warn-baseline、base-gates.yml、exemptions（勿只看文案）
 - [ ] 检查 `templates/` 全套（含 `project-*`、`base-branch-protection.md`、`forbidden-patterns.md`、本清单）
 - [ ] 检查 `.github/`：`pull_request_template.md`、`CODEOWNERS`、`workflows/base-self.yml`
-- [ ] **业务仓 CI：** `.github/workflows/base-gates.yml` 的 `refs/tags/<bundle>` 与本 `VERSION` 一致；检出 Base 未钉 tag 为 ERROR；required 含 `smoke-api`
+- [ ] **业务仓 CI：** `.github/workflows/base-gates.yml` 的 `refs/tags/<bundle>` 与本 `VERSION` 一致；检出 Base 未钉 tag 为 ERROR；required 含 `smoke-api` / `coverage`（含 diff-cover）；`sca` soft 已接或发版清单可勾 SCA
 - [ ] 业务工程版本头已同步（含 `<!-- base-sync -->`）；本地跑 sync / artifacts `--exact`（基线抬高须 `--allow-grow`）
 - [ ] 豁免/缺头/播种 fixture：`bash scripts/fixtures/run.sh` 与 `link-seed.sh`

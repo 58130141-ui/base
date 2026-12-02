@@ -11,6 +11,12 @@
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
 
+## 1.45.0 — 2026-12-02
+
+- **04** → `1.42.0`：**机检加深三刀**——① `scripts/check-diff-coverage.sh` 对 merge-base 变更行对照 JaCoCo（可选 LCOV），默认 ≥70%；② §8.2 `coverage` 须跑 diff 闸；新增 `sca` soft job（`npm audit` / osv），**发版强制**；③ §10 第二期默认目标带 + **每季度 ≥3 PR 门禁真实性抽查**
+- **非破坏性：** 六门禁条数不变；SCA 不进合入 required（可升）
+- **业务仓升级：** bundle `1.45.0`（04=`1.42.0`）；`coverage` job：`fetch-depth: 0` + diff-cover；加 `sca` soft；同步 AGENTS/headers；修正 branch-protection 中 coverage「占位」旧述
+
 ## 1.44.0 — 2026-12-02
 
 - **04** → `1.41.0`：**生产就绪最小增量**——① §8.2 将 `secrets`（gitleaks）与落地后的 `coverage` 列入硬性 job；② §2.9 / `release-checklist` 补发版 NFR 预算、发布后观测窗口、灰度/kill switch、回滚演练；③ §0.4 指向发版门而非「永久不管」；④ CI 模板含 smoke `upload-artifact` + coverage/secrets job

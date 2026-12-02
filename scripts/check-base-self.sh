@@ -110,6 +110,7 @@ refs=(
   .github/workflows/base-self.yml
   scripts/check-base-sync.sh
   scripts/check-test-artifacts.sh
+  scripts/check-diff-coverage.sh
   scripts/check-base-self.sh
   scripts/lib-base-meta.sh
   scripts/link-to-project.sh
@@ -125,14 +126,14 @@ for r in "${refs[@]}"; do
 done
 ok "all listed templates/scripts exist"
 
-for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts release-checklist forbidden-patterns link-to-project p0-write-recipes report-metrics module-testcase-stub smoke-api allow-grow gitleaks; do
+for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts check-diff-coverage release-checklist forbidden-patterns link-to-project p0-write-recipes report-metrics module-testcase-stub smoke-api allow-grow gitleaks; do
   if ! grep -q "$needle" "$DOC04"; then
     fail "04 body missing mention of $needle"
   fi
 done
 ok "04 mentions key artifacts"
 
-# CI 模板不得退化：smoke-api + tag 占位 + secrets + coverage + upload + allow-grow
+# CI 模板不得退化：smoke-api + tag 占位 + secrets + coverage + diff-cover + sca + upload + allow-grow
 if ! grep -q 'smoke-api' templates/ci-workflow.yml; then
   fail "templates/ci-workflow.yml missing smoke-api job"
 else
@@ -148,6 +149,16 @@ if ! grep -q 'gitleaks' templates/ci-workflow.yml; then
 else
   ok "ci-workflow has gitleaks"
 fi
+if ! grep -q 'check-diff-coverage' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml missing check-diff-coverage"
+else
+  ok "ci-workflow runs check-diff-coverage"
+fi
+if ! grep -qE '^[[:space:]]*sca:' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml missing sca job"
+else
+  ok "ci-workflow has sca"
+fi
 if ! grep -q 'upload-artifact' templates/ci-workflow.yml; then
   fail "templates/ci-workflow.yml missing upload-artifact (smoke/coverage)"
 else
@@ -158,11 +169,22 @@ if ! grep -q -- '--allow-grow' scripts/check-test-artifacts.sh; then
 else
   ok "artifacts supports --allow-grow"
 fi
+if [[ ! -f scripts/check-diff-coverage.sh ]]; then
+  fail "missing scripts/check-diff-coverage.sh"
+else
+  ok "check-diff-coverage.sh present"
+fi
 if ! grep -q '代表主列表\|smoke-api' "$DOC04"; then
   fail "04 missing smoke 代表主列表 / smoke-api wording"
 fi
 if ! grep -q '观测窗口\|kill switch\|NFR 预算' "$DOC04"; then
   fail "04 §2.9 missing 观测/NFR/kill switch wording"
+fi
+if ! grep -q '第二期默认目标\|门禁真实性抽查' "$DOC04"; then
+  fail "04 §10 missing 第二期目标 / 抽查 wording"
+fi
+if ! grep -q 'SCA' "$DOC04"; then
+  fail "04 missing SCA wording"
 fi
 
 if ! grep -n '### 2.9' -A40 "$DOC04" | grep -q '§10'; then

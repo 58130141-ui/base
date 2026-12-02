@@ -15,7 +15,8 @@ on:
 #   - test-artifacts
 #   - patterns
 #   - secrets     # gitleaks
-#   - coverage    # 工具落地后 required；阈值见 04 §2.2 / 日落
+#   - coverage    # required：报告 + check-diff-coverage（04 §2.2）
+#   - sca         # soft→升 required；发版强制（04 §2.9）
 
 jobs:
   unit-api:
@@ -104,6 +105,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Checkout Base sibling
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/base
+          ref: refs/tags/__BUNDLE__
+          path: base
       - name: Coverage reports
         run: |
           if npm run | grep -q 'coverage'; then
@@ -112,6 +121,13 @@ jobs:
             echo "ERROR: missing npm run coverage (api:coverage + web:coverage；04 §2.2)" >&2
             exit 1
           fi
+      - name: Diff coverage gate (≥70% changed lines)
+        run: |
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          if [[ -z "$BASE_SHA" ]]; then
+            BASE_SHA="origin/${{ github.event.repository.default_branch }}"
+          fi
+          bash base/scripts/check-diff-coverage.sh --base "$BASE_SHA" --min 70 .
       - name: Upload coverage reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -121,3 +137,24 @@ jobs:
             **/jacoco/**
             **/coverage/**
           if-no-files-found: warn
+
+  sca:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install (for lockfile audit)
+        run: npm ci
+      - name: npm audit (high+)
+        run: npm audit --omit=dev --audit-level=high
+      - name: OSV scanner (if available)
+        run: |
+          if command -v osv-scanner >/dev/null 2>&1; then
+            osv-scanner -r . || true
+          else
+            echo "WARN: osv-scanner not installed; npm audit only (04 §2.9 still requires SCA at release)"
+          fi
