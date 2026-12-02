@@ -190,7 +190,8 @@ jobs:
         run: |
           DEST="$(bash base/scripts/install-osv-scanner.sh "$RUNNER_TEMP/osv-bin")"
           echo "$DEST" >> "$GITHUB_PATH"
-          osv-scanner --version
+          # GITHUB_PATH 本 step 不生效；同 step 必须用绝对路径
+          "$DEST/osv-scanner" --version
       - name: OSV scan source (lockfiles + pom)
         run: |
           # 合入 soft：continue-on-error 在 job 级；命令本身不得 || true

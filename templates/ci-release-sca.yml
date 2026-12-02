@@ -1,10 +1,12 @@
 # 发版硬跑 SCA（Base 04 §2.9 / §8.2）：无 continue-on-error。
 # 业务仓可复制为 .github/workflows/release-sca.yml，在发版 tag / workflow_dispatch 触发。
+# 触发约定：发版打 **v* tag**（如 v1.48.0）。GitHub tags 过滤器是 glob 不是正则；
+# 纯数字 `1.48.0` **不会**匹配。亦可 workflow_dispatch 手动跑。
 name: release-sca
 on:
   workflow_dispatch:
   push:
-    tags: ["v*", "[0-9]+.[0-9]+.[0-9]+"]
+    tags: ["v*"]
 
 jobs:
   sca-release:
@@ -29,5 +31,6 @@ jobs:
         run: |
           DEST="$(bash base/scripts/install-osv-scanner.sh "$RUNNER_TEMP/osv-bin")"
           echo "$DEST" >> "$GITHUB_PATH"
+          "$DEST/osv-scanner" --version
       - name: OSV scan source (lockfiles + pom)
         run: osv-scanner scan source --format table -r .

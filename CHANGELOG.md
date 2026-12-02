@@ -8,8 +8,14 @@
 2. 更新业务工程 `AGENTS.md` 中 **bundle** 与各文档版本号（对外以 bundle 为准）  
 3. 同步 `.cursor/rules/base-governance.mdc`、`base-test-gates.mdc`、`.github/pull_request_template.md`、已播种模块 `TestCase.md` 头  
 4. 跑 `bash ../base/scripts/check-base-sync.sh --require-headers .`（须全绿）  
-5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
+5. 冻结指纹：`check-test-artifacts.sh --update-baseline`；PR 用 `--strict`；主干用 `--exact`（`--require-headers` 已废弃 no-op）
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
+
+## 1.49.0 — 2026-12-02
+
+- **04** → `1.46.0`：**诚信与回归修补**——① osv 安装同 step 用绝对路径 `--version`（修 GITHUB_PATH 时序空转）；② Web c8 `--all --src=src` + 排除入口/vite；③ **退役** artifacts `--require-headers` 空开关；④ CI 禁 `--allow-missing-*`；⑤ release-sca 仅 `v*` tag + sync 校验全部 workflow；⑥ `sha256sum` 优先；⑦ README 去掉 coverage 占位
+- **非破坏性：** 旧 CI 仍可带 `--require-headers`（no-op）
+- **业务仓升级：** bundle `1.49.0`（04=`1.46.0`）；修 sca version 步；收紧 c8；发版打 `v*` tag 或 `workflow_dispatch`
 
 ## 1.48.0 — 2026-12-02
 

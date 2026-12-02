@@ -187,6 +187,25 @@ if ! grep -q 'RUNNER_TEMP' templates/ci-workflow.yml; then
 else
   ok "ci-workflow osv uses RUNNER_TEMP"
 fi
+if ! grep -qE '\$DEST/osv-scanner|\"\$\{DEST\}/osv-scanner\"' templates/ci-workflow.yml \
+  && ! grep -q '"$DEST/osv-scanner"' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml must invoke osv via absolute path in install step (GITHUB_PATH lag)"
+else
+  ok "ci-workflow osv --version uses absolute path"
+fi
+if grep -qE 'allow-missing-java-data|allow-missing-web-lcov' templates/ci-workflow.yml templates/ci-release-sca.yml 2>/dev/null; then
+  fail "CI templates must not pass --allow-missing-* (local debug only)"
+else
+  ok "CI templates ban allow-missing-*"
+fi
+if ! grep -q 'tags: \["v\*"\]' templates/ci-release-sca.yml; then
+  fail "ci-release-sca.yml must trigger on v* tags only (GitHub glob)"
+else
+  ok "ci-release-sca uses v* tags"
+fi
+if ! grep -q 'sha256sum' scripts/install-osv-scanner.sh; then
+  fail "install-osv-scanner.sh should prefer sha256sum"
+fi
 if ! grep -q 'scan source' templates/ci-release-sca.yml; then
   fail "templates/ci-release-sca.yml missing scan source"
 fi

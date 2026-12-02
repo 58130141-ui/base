@@ -125,35 +125,36 @@ while IFS= read -r tc; do
   check_file "$rel" optional
 done < <(find "$PROJECT/docs" -name 'TestCase.md' 2>/dev/null || true)
 
-# CI workflow 钉死的 Base tag 必须与 VERSION 一致（防声明 1.40、CI 仍拉 1.38）
-wf="$PROJECT/.github/workflows/base-gates.yml"
-if [[ -f "$wf" ]]; then
-  checked=$((checked + 1))
-  # 检出 Base：path: base / path: base-checkout / repository: …/base
-  checks_out_base=0
-  if grep -qE 'path:[[:space:]]*base(-checkout)?[[:space:]]*$' "$wf" \
-    || grep -qE 'repository:[[:space:]]*.*[/]base[[:space:]]*$' "$wf"; then
-    checks_out_base=1
-  fi
-  refs="$(grep -E 'refs/tags/[0-9]+\.[0-9]+\.[0-9]+' "$wf" | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | sort -u || true)"
-  if [[ -z "$refs" ]]; then
-    if [[ "$checks_out_base" -eq 1 ]]; then
-      echo "ERROR: $wf: checks out Base but no refs/tags/x.y.z pin (须钉 tag=${EXPECTED}；禁止 ref: main)" >&2
-      errs=$((errs + 1))
-    else
-      echo "WARN: $wf: no refs/tags/x.y.z pin found (若 checkout Base 请钉 tag=$EXPECTED)" >&2
+# 所有 workflow 中钉死的 Base tag 必须与 VERSION 一致（含 base-gates / release-sca 等）
+wf_dir="$PROJECT/.github/workflows"
+if [[ -d "$wf_dir" ]]; then
+  while IFS= read -r wf; do
+    [[ -z "$wf" || ! -f "$wf" ]] && continue
+    checked=$((checked + 1))
+    rel="${wf#"$PROJECT"/}"
+    checks_out_base=0
+    if grep -qE 'path:[[:space:]]*base(-checkout)?[[:space:]]*$' "$wf" \
+      || grep -qE 'repository:[[:space:]]*.*[/]base[[:space:]]*$' "$wf"; then
+      checks_out_base=1
     fi
-  else
-    while IFS= read -r tag; do
-      [[ -z "$tag" ]] && continue
-      if [[ "$tag" != "$EXPECTED" ]]; then
-        echo "ERROR: $wf: Base tag $tag != VERSION ${EXPECTED} (升级 bundle 须同步 workflow ref)" >&2
+    refs="$(grep -E 'refs/tags/[0-9]+\.[0-9]+\.[0-9]+' "$wf" | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | sort -u || true)"
+    if [[ -z "$refs" ]]; then
+      if [[ "$checks_out_base" -eq 1 ]]; then
+        echo "ERROR: $rel: checks out Base but no refs/tags/x.y.z pin (须钉 tag=${EXPECTED}；禁止 ref: main)" >&2
         errs=$((errs + 1))
-      else
-        echo "OK: $wf Base tag=$tag"
       fi
-    done <<< "$refs"
-  fi
+    else
+      while IFS= read -r tag; do
+        [[ -z "$tag" ]] && continue
+        if [[ "$tag" != "$EXPECTED" ]]; then
+          echo "ERROR: $rel: Base tag $tag != VERSION ${EXPECTED} (升级 bundle 须同步 workflow ref)" >&2
+          errs=$((errs + 1))
+        else
+          echo "OK: $rel Base tag=$tag"
+        fi
+      done <<< "$refs"
+    fi
+  done < <(find "$wf_dir" -type f \( -name '*.yml' -o -name '*.yaml' \) 2>/dev/null | sort)
 fi
 
 if [[ "$checked" -eq 0 ]]; then

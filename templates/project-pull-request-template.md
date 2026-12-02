@@ -12,11 +12,12 @@
 - [ ] §1.1：非 P0 / 只读可见性 P0 / 写路径 P0
 - [ ] 六门禁各项：通过 **或** 不适用（理由：）；§1.1 P0 强制子项不得不适用
 - [ ] 单元 / 接口 / 冒烟（**命令名**）/ 功能（**ML-***）：通过或 N/A；`覆盖：` 已标
-- [ ] 覆盖率：已落地命令 / 未落地+P0 变异留证 / 非 P0 三行替代
+- [ ] 覆盖率：已落地命令 / 未落地+P0 变异留证 / 非 P0 三行替代；纯布局行仍按行覆盖（不达须补测或豁免）
+- [ ] Web c8 排除清单若有变更（`--exclude` / 入口文件）：**理由**
 - [ ] 禁用模式：`check:patterns`（FP-01～07：PASS / MANUAL+留证 / 豁免）
 - [ ] `bash __BASE_REL__/scripts/check-base-sync.sh --require-headers .`
-- [ ] `bash __BASE_REL__/scripts/check-test-artifacts.sh --strict --require-headers .`
-- [ ] 上生产时另勾 §2.9 / `__BASE_REL__/templates/release-checklist.md`
+- [ ] `bash __BASE_REL__/scripts/check-test-artifacts.sh --strict .`
+- [ ] 上生产时另勾 §2.9 / `__BASE_REL__/templates/release-checklist.md`；发版 SCA：打 **`v*` tag** 或 `workflow_dispatch` → `release-sca`
 
 ## 豁免（如有）
 

@@ -67,16 +67,16 @@ your-project/.cursor/rules/base-governance.mdc
 bash scripts/check-base-self.sh
 # 业务工程
 bash ../base/scripts/check-base-sync.sh --require-headers .
-# 冻结：务必组合 --require-headers（否则缺头指纹进不了基线）
-bash ../base/scripts/check-test-artifacts.sh --update-baseline --require-headers .
-bash ../base/scripts/check-test-artifacts.sh --strict --require-headers .   # PR
-# bash ../base/scripts/check-test-artifacts.sh --exact --require-headers .  # 主干
+# 缺版本头始终 WARN 并进指纹（artifacts 的 --require-headers 已废弃 no-op，可省略）
+bash ../base/scripts/check-test-artifacts.sh --update-baseline .
+bash ../base/scripts/check-test-artifacts.sh --strict .   # PR
+# bash ../base/scripts/check-test-artifacts.sh --exact .  # 主干
 # §10 最小取数（粘贴 quality-review）
 bash ../base/scripts/report-metrics.sh .
 ```
 
 写路径 P0 配方：`templates/p0-write-recipes.md`。新模块 TestCase 脚手架：`templates/module-testcase-stub.md`。  
-示例工作流：`templates/ci-workflow.yml`（含二次 checkout Base + coverage 占位）。
+示例工作流：`templates/ci-workflow.yml`（coverage = 报告 + `check-diff-coverage.sh --strict`；发版 SCA = `ci-release-sca.yml`，打 **`v*` tag**）。
 
 ## 目录结构
 

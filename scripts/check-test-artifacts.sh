@@ -6,12 +6,12 @@
 #   check-test-artifacts.sh --exact [/path/to/project]           # 主干：集合必须与基线相等
 #   check-test-artifacts.sh --update-baseline [/path/to/project] # 写入指纹基线（含缺头 WARN）
 #   check-test-artifacts.sh --allow-grow [/path/to/project]      # 允许基线指纹数变大（须 PR 说明）
-#   check-test-artifacts.sh --require-headers [/path/to/project] # 与默认相同：缺头始终 WARN；保留兼容
+#   check-test-artifacts.sh --require-headers [/path/to/project] # 已废弃 no-op（缺头始终 WARN；兼容旧 CI）
 #
 # 推荐组合:
-#   冻结：--update-baseline --require-headers（只许缩小；抬高须加 --allow-grow）
-#   PR：  --strict --require-headers
-#   主干：--exact --require-headers
+#   冻结：--update-baseline（只许缩小；抬高须加 --allow-grow）
+#   PR：  --strict
+#   主干：--exact
 #
 # 基线文件 docs/base-warn-baseline.txt：每行一条 WARN 指纹（相对路径规范化后排序去重）。
 # --strict：不得有基线之外的新增指纹（修掉的旧指纹仍留在基线时不报警——主干请用 --exact 或发版重算）。
@@ -31,7 +31,11 @@ while [[ $# -gt 0 ]]; do
     --exact) EXACT=1; shift ;;
     --update-baseline) UPDATE_BASELINE=1; shift ;;
     --allow-grow) ALLOW_GROW=1; shift ;;
-    --require-headers) REQUIRE_HEADERS=1; shift ;;
+    --require-headers)
+      # 退役：缺头始终 WARN；此开关不改变行为（保留兼容，避免旧 CI 红）
+      REQUIRE_HEADERS=1
+      shift
+      ;;
     -*) echo "Unknown option: $1" >&2; exit 2 ;;
     *) PROJECT="$1"; shift ;;
   esac
@@ -325,6 +329,7 @@ fi
 
 rm -f "$CUR_FPS"
 
+# REQUIRE_HEADERS 已废弃；保留引用以免 set -u 在将来扩展时踩坑
 : "${REQUIRE_HEADERS}"
 
 if [[ "$errs" -gt 0 ]]; then
