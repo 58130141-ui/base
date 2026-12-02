@@ -11,6 +11,12 @@
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
 
+## 1.40.0 — 2026-12-02
+
+- **04** → `1.37.0`：**§2.6.2 方法矩阵可执行化**——与 §2.6.1 同序 `#1…#9`；缺陷行瘦身并指向 `p0-write-recipes`；明确无金额状态机→#9 / 账务→#2；S 档最低交付缩水规则；矩阵增「产物 / 常见补充 / 机检词」列；账务子表增 **J 迁移/期初**；选型 #5 含特性开关
+- **非破坏性：** 六门禁条数与行名集合不变（仅可执行性与边界澄清）
+- **业务仓升级：** bundle `1.40.0`（04=`1.37.0`）；PR/TestCase 写主方法时改用行号
+
 ## 1.39.0 — 2026-12-02
 
 - **04** → `1.36.0`：**产品交付优化**（退出 1.38 稳定窗口）——① §1.2 / §0.1.2 **风险档** D/S/M/P0-R/P0-W，降日常 PR 仪式、禁止降档逃责；② **覆盖率工具态**（未落地则写路径 P0 唯一合法替代=变异留证，禁空头报告）；③ §3.0 **触发表**（按改动面勾选）；④ 冒烟/功能 **产品脸**（命令名 + ML-*）；⑤ 制品 `p0-write-recipes.md`、`module-testcase-stub.md`、`scripts/report-metrics.sh`；⑥ 对外同步强调 **bundle** 号
