@@ -14,9 +14,10 @@ on:
 #   - base-sync
 #   - test-artifacts
 #   - patterns
-#   - secrets     # gitleaks（钉小版本；根 .gitleaks.toml）
-#   - coverage    # required：报告 + check-diff-coverage（04 §2.2）
-#   - sca         # soft→升 required；发版强制（04 §2.9）
+#   - secrets     # gitleaks（钉 commit SHA；根 .gitleaks.toml）
+#   - coverage    # required：报告 + check-diff-coverage --strict
+# soft（勿列入 required）:
+#   - sca         # npm audit + osv-scanner（pom/lock）；发版强制
 
 jobs:
   unit-api:
@@ -112,8 +113,8 @@ jobs:
         with:
           fetch-depth: 0
       - name: Gitleaks
-        # 钉小版本，避免浮动 @v2 静默行为变化；升级时改 tag 并在 PR 说明
-        uses: gitleaks/gitleaks-action@v2.3.0
+        # 钉 commit SHA（v2.3.0）；升级时改 SHA 并在 PR 说明
+        uses: gitleaks/gitleaks-action@1938557f6a58837331b99822ab17b8e536e7bef9 # v2.3.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
@@ -149,13 +150,13 @@ jobs:
             echo "ERROR: missing npm run coverage (api:coverage + web:coverage；04 §2.2)" >&2
             exit 1
           fi
-      - name: Diff coverage gate (≥70% changed lines)
+      - name: Diff coverage gate (≥70% branch on changed lines)
         run: |
           BASE_SHA="${{ github.event.pull_request.base.sha }}"
           if [[ -z "$BASE_SHA" ]]; then
             BASE_SHA="origin/${{ github.event.repository.default_branch }}"
           fi
-          bash base/scripts/check-diff-coverage.sh --base "$BASE_SHA" --min 70 .
+          bash base/scripts/check-diff-coverage.sh --strict --base "$BASE_SHA" --min 70 .
       - name: Upload coverage reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -179,10 +180,13 @@ jobs:
         run: npm ci
       - name: npm audit (high+)
         run: npm audit --omit=dev --audit-level=high
-      - name: OSV scanner (if available)
+      - name: Install osv-scanner
         run: |
-          if command -v osv-scanner >/dev/null 2>&1; then
-            osv-scanner -r . || true
-          else
-            echo "WARN: osv-scanner not installed; npm audit only (04 §2.9 still requires SCA at release)"
-          fi
+          curl -sSfL https://github.com/google/osv-scanner/releases/download/v2.0.1/osv-scanner_linux_amd64 \
+            -o /usr/local/bin/osv-scanner
+          chmod +x /usr/local/bin/osv-scanner
+          osv-scanner --version
+      - name: OSV scan (lockfiles + pom)
+        run: |
+          # 合入 soft：continue-on-error 在 job 级；此处不得 || true 吞掉，便于发版读日志
+          osv-scanner -r . --format table

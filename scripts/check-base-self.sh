@@ -150,15 +150,25 @@ if ! grep -q 'gitleaks' templates/ci-workflow.yml; then
 else
   ok "ci-workflow has gitleaks"
 fi
-if ! grep -qE 'gitleaks/gitleaks-action@v2\.[0-9]+\.[0-9]+' templates/ci-workflow.yml; then
-  fail "templates/ci-workflow.yml must pin gitleaks-action to v2.x.y (not floating @v2)"
+if ! grep -qE 'gitleaks/gitleaks-action@[0-9a-f]{40}' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml must pin gitleaks-action to a 40-char commit SHA"
 else
-  ok "ci-workflow pins gitleaks-action minor"
+  ok "ci-workflow pins gitleaks-action SHA"
 fi
 if ! grep -q 'check-diff-coverage' templates/ci-workflow.yml; then
   fail "templates/ci-workflow.yml missing check-diff-coverage"
 else
   ok "ci-workflow runs check-diff-coverage"
+fi
+if ! grep -q -- '--strict' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml coverage must pass --strict to check-diff-coverage"
+else
+  ok "ci-workflow diff-cover --strict"
+fi
+if ! grep -q 'osv-scanner' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml sca missing osv-scanner"
+else
+  ok "ci-workflow sca uses osv-scanner"
 fi
 # coverage job must be runnable out of the box
 cov_block="$(awk '/^  coverage:/{p=1} p&&/^  [a-z]/{if(!/^  coverage:/) exit} p' templates/ci-workflow.yml)"

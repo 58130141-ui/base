@@ -1,14 +1,13 @@
-# Base 播种：业务仓可复制为根 `.gitleaks.toml`（gitleaks-action 默认读取）。
-# 目的：降低测试夹具 / 文档假密钥误报；禁止用白名单掩盖真实产线凭据。
+# Base 播种：复制为业务仓根 `.gitleaks.toml`。
+# 白名单须尽量窄；新增路径/正则须在 PR 写明理由（禁止整目录 docs/ 或全部测试放行）。
 
 title = "base-gitleaks"
 
 [extend]
-# 使用 gitleaks 内置规则集
 useDefault = true
 
 [allowlist]
-description = "Fixtures, docs examples, and generated reports"
+description = "Build outputs + explicit fake-secret fixtures only"
 paths = [
   '''(^|/)node_modules/''',
   '''(^|/)target/''',
@@ -16,20 +15,16 @@ paths = [
   '''(^|/)coverage/''',
   '''(^|/)dist/''',
   '''(^|/)build/''',
-  '''(^|/)apps/.*/src/test/''',
-  '''(^|/)apps/.*/src/.+\.test\.(ts|tsx|js|jsx)$''',
-  '''(^|/)apps/.*/src/.+\.spec\.(ts|tsx|js|jsx)$''',
+  '''(^|/)smoke-artifacts/''',
   '''(^|/).*\.example$''',
   '''(^|/).*\.example\..*$''',
-  '''(^|/)docs/.*\.md$''',
-  '''(^|/)CHANGELOG\.md$''',
-  '''(^|/)smoke-artifacts/''',
+  # 仅显式 fixture / 假密钥样例目录（按需增列，勿改为整棵 src/test）
+  '''(^|/)apps/.*/src/test/.*/fixtures?/''',
+  '''(^|/)apps/.*/src/.*/__fixtures__/''',
+  '''(^|/)scripts/fixtures/''',
 ]
 regexes = [
   '''(?i)example[_-]?secret''',
-  '''(?i)changeme''',
   '''(?i)dummy[_-]?token''',
   '''(?i)fake[_-]?password''',
-  '''password123''',
-  '''test-token''',
 ]

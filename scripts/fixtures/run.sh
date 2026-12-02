@@ -139,7 +139,7 @@ out="$(bash "$SYNC" --require-headers "$wfdir" 2>&1 || true)"
 echo "$out" | grep -qE 'no refs/tags|未钉|must.*tag|ERROR:.*refs/tags' || failf "untagged Base checkout: expected ERROR (got: $out)"
 okf "untagged Base checkout ERROR"
 
-# --- 8) diff-cover：无产品变更 → OK；有 Java 变更无 JaCoCo → ERROR ---
+# --- 8) diff-cover 矩阵 ---
 DIFF="$ROOT/scripts/check-diff-coverage.sh"
 dc="$tmpdir/diffcover"
 mkdir -p "$dc/apps/api/src/main/java/com/ex"
@@ -153,8 +153,88 @@ echo "$out" | grep -q 'no product source line changes' || failf "diff-cover empt
 printf 'class A { int x() { return 2; } }\n' > "$dc/apps/api/src/main/java/com/ex/A.java"
 git -C "$dc" add -A && git -C "$dc" commit -qm change
 out="$(bash "$DIFF" --base HEAD~1 --min 70 "$dc" 2>&1 || true)"
-echo "$out" | grep -qE 'ERROR:.*JaCoCo|ERROR:.*diff line cover' || failf "diff-cover no jacoco: expected ERROR (got: $out)"
-okf "diff-cover empty + missing jacoco"
+echo "$out" | grep -qE 'ERROR:.*JaCoCo|ERROR:.*diff branch cover' || failf "diff-cover no jacoco: expected ERROR (got: $out)"
+# --strict + 假 base → ERROR（非 exit 0）
+out="$(bash "$DIFF" --strict --base deadbeefdeadbeefdeadbeefdeadbeefdeadbeef --min 70 "$dc" 2>&1 || true)"
+echo "$out" | grep -q 'no merge-base' || failf "strict: expected no merge-base ERROR (got: $out)"
+okf "diff-cover empty + missing jacoco + strict"
+
+# 8b) 达标通过（分支全覆盖）/ 低于阈值
+mkdir -p "$dc/apps/api/target/site/jacoco"
+cat > "$dc/apps/api/target/site/jacoco/jacoco.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE report PUBLIC "-//JACOCO//DTD Report 1.1//EN" "report.dtd">
+<report name="t">
+  <package name="com/ex">
+    <sourcefile name="A.java">
+      <line nr="1" mi="0" ci="5" mb="0" cb="2"/>
+    </sourcefile>
+  </package>
+</report>
+EOF
+out="$(bash "$DIFF" --base HEAD~1 --min 70 --jacoco "$dc/apps/api/target/site/jacoco/jacoco.xml" "$dc" 2>&1 || true)"
+echo "$out" | grep -q 'OK: diff cover meets threshold' || failf "diff-cover pass: expected OK (got: $out)"
+# 半覆盖分支 → 低于 70%
+cat > "$dc/apps/api/target/site/jacoco/jacoco.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE report PUBLIC "-//JACOCO//DTD Report 1.1//EN" "report.dtd">
+<report name="t">
+  <package name="com/ex">
+    <sourcefile name="A.java">
+      <line nr="1" mi="0" ci="5" mb="2" cb="0"/>
+    </sourcefile>
+  </package>
+</report>
+EOF
+out="$(bash "$DIFF" --base HEAD~1 --min 70 --jacoco "$dc/apps/api/target/site/jacoco/jacoco.xml" "$dc" 2>&1 || true)"
+echo "$out" | grep -q 'ERROR: diff branch cover' || failf "diff-cover below: expected ERROR (got: $out)"
+okf "diff-cover pass + below threshold"
+
+# 8c) 仅注释变更 → OK（JaCoCo 在但无可执行命中）
+printf 'class A { int x() { return 2; } }\n// comment only\n' > "$dc/apps/api/src/main/java/com/ex/A.java"
+git -C "$dc" add -A && git -C "$dc" commit -qm comment
+# jacoco only knows line 1; new line 2 is comment → no_data only for line 2; line 1 unchanged in this commit's new lines...
+# Actually whole file may show as changed. Use a commit that only adds comment line after line with coverage:
+# reset: make jacoco cover line 1; diff only adds line 2 comment — line 2 not in jacoco → measured may be 0 if line1 not in diff hunk as new
+out="$(bash "$DIFF" --base HEAD~1 --min 70 --jacoco "$dc/apps/api/target/site/jacoco/jacoco.xml" "$dc" 2>&1 || true)"
+echo "$out" | grep -qE 'OK:|no measurable' || failf "diff-cover comment: expected OK (got: $out)"
+okf "diff-cover comment-only"
+
+# 8d) Web 无 LCOV → ERROR（硬闸）；有 LCOV → OK
+mkdir -p "$dc/apps/web/src"
+git -C "$dc" checkout -q --orphan webonly
+git -C "$dc" rm -rfq . 2>/dev/null || true
+mkdir -p "$dc/apps/web/src"
+printf 'export const n = 1\n' > "$dc/apps/web/src/a.ts"
+git -C "$dc" add -A && git -C "$dc" commit -qm w0
+printf 'export const n = 2\n' > "$dc/apps/web/src/a.ts"
+git -C "$dc" add -A && git -C "$dc" commit -qm w1
+out="$(bash "$DIFF" --base HEAD~1 --min 70 "$dc" 2>&1 || true)"
+echo "$out" | grep -qE 'ERROR:.*lcov|ERROR:.*LCOV|ERROR:.*web' || failf "web no-lcov: expected ERROR (got: $out)"
+mkdir -p "$dc/apps/web/coverage"
+# SF path as repo-relative
+cat > "$dc/apps/web/coverage/lcov.info" <<EOF
+SF:apps/web/src/a.ts
+DA:1,1
+end_of_record
+EOF
+out="$(bash "$DIFF" --base HEAD~1 --min 70 --lcov "$dc/apps/web/coverage/lcov.info" "$dc" 2>&1 || true)"
+echo "$out" | grep -q 'OK: diff cover meets threshold' || failf "web lcov: expected OK (got: $out)"
+okf "diff-cover web no-lcov ERROR + lcov OK"
+
+# 8e) src/ 布局被认作产品路径
+srcp="$tmpdir/srcproj"
+mkdir -p "$srcp/src/main/java/com/ex"
+git -C "$srcp" init -q
+git -C "$srcp" config user.email "t@example.com"
+git -C "$srcp" config user.name "t"
+printf 'class B { int y(){return 1;} }\n' > "$srcp/src/main/java/com/ex/B.java"
+git -C "$srcp" add -A && git -C "$srcp" commit -qm s0
+printf 'class B { int y(){return 2;} }\n' > "$srcp/src/main/java/com/ex/B.java"
+git -C "$srcp" add -A && git -C "$srcp" commit -qm s1
+out="$(bash "$DIFF" --base HEAD~1 --min 70 "$srcp" 2>&1 || true)"
+echo "$out" | grep -q 'product_changed_lines: [1-9]' || failf "src/ layout: expected product changes (got: $out)"
+okf "diff-cover src/ layout"
 
 if [[ "$errs" -gt 0 ]]; then
   echo "FAILED: fixtures ($errs)" >&2

@@ -11,6 +11,12 @@
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
 
+## 1.47.0 — 2026-12-02
+
+- **04** → `1.44.0`：**diff 闸硬化**——① 变更行**分支**覆盖（JaCoCo `cb/(cb+mb)`，无分支点退回行；LCOV BRDA/DA）；② `--strict`（无 merge-base 失败）+ `-z` 路径 + `src/` 产品根；③ Web 缺 `lcov.info` **硬失败**；④ `sca` 钉装 osv 扫 pom+lock（合入 soft / 发版硬）；⑤ gitleaks 白名单收窄 + PR 声明；⑥ NFR「不考核」计数台账行；⑦ fixture 补达标/低于/注释/LCOV/`src/`
+- **破坏性（机检）：** 纯前端 PR 无 LCOV → coverage 红；CI 须 `--strict`
+- **业务仓升级：** bundle `1.47.0`（04=`1.44.0`）；Web 用 c8 出 `lcov.info`；同步 `.gitleaks.toml`；workflow `--strict` + osv；拆 required/soft 表
+
 ## 1.46.0 — 2026-12-02
 
 - **04** → `1.43.0`：**残留收口**——① CI 模板 `coverage` 补 `setup-java` / `setup-node` / `npm ci`；② `gitleaks-action` 钉小版本 + 播种 `templates/gitleaks.toml`（测试夹具白名单）；③ §0.4/§2.9/发版清单补 **浏览器矩阵 / a11y**，NFR「本版不考核」**连续 ≤2 次**；④ 明确 Web 无 lcov 时 diff 行闸 soft

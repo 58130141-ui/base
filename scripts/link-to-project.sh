@@ -91,4 +91,4 @@ done
 bash "$BASE_ROOT/scripts/check-base-sync.sh" --require-headers "$TARGET"
 
 echo "OK: link-to-project 完成（9 类引导物已落盘；sync --require-headers 绿）"
-echo "下一步：补 AGENTS 本地约定与测试命令；首次有 WARN 后跑 --update-baseline --require-headers"
+echo "下一步：补 AGENTS 本地约定与测试命令；提供 npm run coverage（api+web→jacoco/lcov）后再开 coverage job；首次有 WARN 后跑 --update-baseline --require-headers"
