@@ -8,9 +8,11 @@
 - [ ] **先跑** `bash scripts/check-base-self.sh`（须全绿；含 `bash -n`、fixtures、`link-seed`）
 - [ ] 相关约束文档文内版本号已升，且文内 changelog 有行；弱化条款摘要带 `退役：` 前缀
 - [ ] 根 `VERSION` 与 [CHANGELOG.md](../CHANGELOG.md) 已记 bundle 摘要
+- [ ] `04.Test Constraints.md` 含机器头 `<!-- base-doc: 04=x.y.z -->`（与文内版本一致）
 - [ ] 若改 04 门禁数/章节号/§2.6 行名：同步 `04` §0、§7、§8.1；TOC `sec-*` 锚点仍可解析
 - [ ] 检查 `scripts/link-to-project.sh`：**生成物集合**仍含 AGENTS、governance、test-gates、PR 模板、forbidden-patterns、warn-baseline、base-gates.yml、exemptions（勿只看文案）
 - [ ] 检查 `templates/` 全套（含 `project-*`、`base-branch-protection.md`、`forbidden-patterns.md`、本清单）
 - [ ] 检查 `.github/`：`pull_request_template.md`、`CODEOWNERS`、`workflows/base-self.yml`
+- [ ] **业务仓 CI：** `.github/workflows/base-gates.yml` 的 `refs/tags/<bundle>` 与本 `VERSION` 一致（`check-base-sync` 会校验）
 - [ ] 业务工程版本头已同步；本地跑 sync / artifacts `--exact`（发版重算只许缩小）
 - [ ] 豁免/缺头/播种 fixture：`bash scripts/fixtures/run.sh` 与 `link-seed.sh`

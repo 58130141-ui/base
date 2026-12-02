@@ -11,6 +11,12 @@
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
 
+## 1.41.0 — 2026-12-02
+
+- **04** → `1.38.0`：**机检防漂移 / 制品假阳性**——① 文首 `<!-- base-doc: 04=… -->` + `scripts/lib-base-meta.sh`（sync/self-check 共用）；② `check-base-sync` 校验业务仓 workflow `refs/tags/x.y.z`＝`VERSION`；③ `check-test-artifacts` 扫 `apps/`+`modules/`、去掉 `head -500` 截断、版本头兼容 `<!-- base-sync -->`；④ stub/§2.6.4：未自动化节无事项写「无」，禁止删节
+- **非破坏性：** 六门禁条数与 §2.6 行名不变
+- **业务仓升级：** bundle `1.41.0`（04=`1.38.0`）；**必须**把 `.github/workflows/base-gates.yml` 的 Base tag 改为 `1.41.0`；模块 TestCase 补「未自动化」表（可写「无」）后重算 WARN 基线
+
 ## 1.40.0 — 2026-12-02
 
 - **04** → `1.37.0`：**§2.6.2 方法矩阵可执行化**——与 §2.6.1 同序 `#1…#9`；缺陷行瘦身并指向 `p0-write-recipes`；明确无金额状态机→#9 / 账务→#2；S 档最低交付缩水规则；矩阵增「产物 / 常见补充 / 机检词」列；账务子表增 **J 迁移/期初**；选型 #5 含特性开关

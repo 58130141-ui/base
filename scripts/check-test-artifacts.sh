@@ -59,19 +59,31 @@ fingerprint_stream() {
   printf '%s\n' "${WARN_FPS[@]}" | sed "s|$PROJECT/||g" | sed 's|^/||' | sort -u
 }
 
+has_version_header() {
+  local tc="$1"
+  grep -qE '已同步 Base[[:space:]`]*[0-9]+\.[0-9]+\.[0-9]+' "$tc" \
+    || grep -qE '<!--[[:space:]]*base-sync:.*bundle=[0-9]+\.[0-9]+\.[0-9]+' "$tc"
+}
+
+# 「未自动化」节：须出现该词（表可写「无」；禁止整节删除，见 stub）
+has_unautomated_section() {
+  local tc="$1"
+  grep -qE '未自动化' "$tc"
+}
+
 # 缺版本头：始终 WARN（与「头强制」口径一致）；--require-headers/--strict/--exact/--update-baseline 均采集进指纹
 if [[ -d "$PROJECT/docs" ]]; then
   while IFS= read -r tc; do
     [[ -z "$tc" ]] && continue
     rel="$(relpath "$tc")"
-    if ! grep -qE '已同步 Base[[:space:]`]*[0-9]+\.[0-9]+\.[0-9]+' "$tc"; then
-      warn "$rel: missing Base version header (须含「已同步 Base x.y.z（04=…）」；04 §4 / §2.6.4)"
+    if ! has_version_header "$tc"; then
+      warn "$rel: missing Base version header (须含「已同步 Base x.y.z（04=…）」或 <!-- base-sync: bundle=… 04=… -->；04 §4 / §2.6.4)"
     fi
     if ! grep -qE '主链路|链路 ID|ML-' "$tc"; then
       warn "$rel: missing 主链路 / 链路 ID table hint (04 §4.1)"
     fi
-    if ! grep -qE '未自动化' "$tc"; then
-      warn "$rel: missing 「未自动化」登记表 hint (04 §2.6.4)"
+    if ! has_unautomated_section "$tc"; then
+      warn "$rel: missing 「未自动化」登记表（无事项亦须保留表并写「无」；禁止删节；04 §2.6.4）"
     fi
     if ! grep -qE '判定表|等价类|状态 × 动作|不变量|§2\.6|用例设计' "$tc"; then
       warn "$rel: missing 设计产物 / §2.6 section hint"
@@ -81,8 +93,29 @@ else
   warn "no docs/ directory (skip TestCase structure checks)"
 fi
 
-APPS="$PROJECT/apps"
-if [[ -d "$APPS" ]]; then
+# 扫根：apps/ 与 modules/（若存在）；排除 node_modules / target / dist / build；不做 head 截断
+collect_scan_roots() {
+  local roots=()
+  [[ -d "$PROJECT/apps" ]] && roots+=("$PROJECT/apps")
+  [[ -d "$PROJECT/modules" ]] && roots+=("$PROJECT/modules")
+  # 兼容无 apps 的扁平仓
+  if [[ ${#roots[@]} -eq 0 && -d "$PROJECT/src" ]]; then
+    roots+=("$PROJECT/src")
+  fi
+  # set -u 下空数组 "${roots[@]}" 会炸
+  if [[ ${#roots[@]} -gt 0 ]]; then
+    printf '%s\n' "${roots[@]}"
+  fi
+}
+
+SCAN_ROOTS=()
+while IFS= read -r r; do
+  [[ -n "$r" ]] && SCAN_ROOTS+=("$r")
+done < <(collect_scan_roots)
+
+if [[ ${#SCAN_ROOTS[@]} -gt 0 ]]; then
+  PRUNE=(-path '*/node_modules/*' -o -path '*/target/*' -o -path '*/dist/*' -o -path '*/build/*' -o -path '*/.git/*')
+  # 校验「覆盖：」行格式（全量，不截断）
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue
     file="${line%%:*}"
@@ -93,16 +126,27 @@ if [[ -d "$APPS" ]]; then
     if ! echo "$text" | grep -qE '覆盖：[[:space:]]*(TC-|无对应业务用例|Base[[:space:]])'; then
       fail "$(relpath "$file"): bad 覆盖： line → $text"
     fi
-  done < <(grep -RIn --include='*.ts' --include='*.tsx' --include='*.java' --include='*.kt' '覆盖：' "$APPS" 2>/dev/null | head -500 || true)
+  done < <(
+    for root in "${SCAN_ROOTS[@]}"; do
+      grep -RIn --include='*.ts' --include='*.tsx' --include='*.java' --include='*.kt' \
+        --exclude-dir=node_modules --exclude-dir=target --exclude-dir=dist --exclude-dir=build \
+        '覆盖：' "$root" 2>/dev/null || true
+    done
+  )
 
   while IFS= read -r f; do
     [[ -z "$f" ]] && continue
     if ! grep -q '覆盖：' "$f"; then
       warn "$(relpath "$f"): test file has no 覆盖： marker (04 §2.6.4)"
     fi
-  done < <(find "$APPS" \( -name '*.test.ts' -o -name '*.test.tsx' -o -name '*Test.java' \) 2>/dev/null || true)
+  done < <(
+    for root in "${SCAN_ROOTS[@]}"; do
+      find "$root" \( "${PRUNE[@]}" \) -prune -o \
+        \( -name '*.test.ts' -o -name '*.test.tsx' -o -name '*Test.java' -o -name '*Tests.java' \) -type f -print 2>/dev/null || true
+    done
+  )
 else
-  warn "no apps/ directory; skip 覆盖： checks"
+  warn "no apps/|modules/|src scan roots; skip 覆盖： checks"
 fi
 
 # Exemptions: markdown table with leading '|' → awk $1 empty; template 编号=$2 … 有效期=$9

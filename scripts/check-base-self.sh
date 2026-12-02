@@ -4,6 +4,8 @@
 set -euo pipefail
 
 BASE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib-base-meta.sh
+source "$BASE_ROOT/scripts/lib-base-meta.sh"
 cd "$BASE_ROOT"
 errs=0
 
@@ -28,7 +30,7 @@ if ver_ge_138; then
   if git rev-parse -q --verify "refs/tags/$VER" >/dev/null; then
     ok "tag $VER exists"
   else
-    fail "missing git tag $VER（04 §9：自 1.38.0 起每个 bundle 打 tag；发版后: git tag -a $VER -m ... && git push origin $VER）"
+    fail "missing git tag ${VER} (04 §9: 自 1.38.0 起每个 bundle 打同名 tag；发版后 git tag -a ${VER} && git push origin ${VER})"
   fi
 fi
 
@@ -58,9 +60,20 @@ EOF
 [[ "$cl_count" -gt 0 ]] && ok "CHANGELOG version order descending ($cl_count entries)"
 
 DOC04="04.Test Constraints.md"
-H04="$(grep -E '^> Base `' "$DOC04" | head -1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)"
-[[ -n "$H04" ]] || fail "04 header version missing"
+H04="$(extract_base_doc04 "$DOC04")"
+[[ -n "$H04" ]] || fail "04 header version missing (need <!-- base-doc: 04=x.y.z -->)"
 ok "04 header=$H04"
+if ! grep -qE "<!--[[:space:]]*base-doc:[[:space:]]*04=${H04}" "$DOC04"; then
+  fail "04 missing machine-readable <!-- base-doc: 04=$H04 -->"
+else
+  ok "04 machine header present"
+fi
+# lib 须被 self / sync 引用
+if ! grep -q 'lib-base-meta.sh' scripts/check-base-sync.sh scripts/check-base-self.sh; then
+  fail "check-base-sync/self must source lib-base-meta.sh"
+else
+  ok "lib-base-meta wired"
+fi
 
 if ! grep -E "^\| ${H04//./\\.} " "$DOC04" | head -1 | grep -q .; then
   fail "04 §9 missing version row for $H04"
@@ -98,6 +111,7 @@ refs=(
   scripts/check-base-sync.sh
   scripts/check-test-artifacts.sh
   scripts/check-base-self.sh
+  scripts/lib-base-meta.sh
   scripts/link-to-project.sh
   scripts/report-metrics.sh
   scripts/fixtures/run.sh

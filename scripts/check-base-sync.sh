@@ -5,6 +5,8 @@
 set -euo pipefail
 
 BASE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib-base-meta.sh
+source "$BASE_ROOT/scripts/lib-base-meta.sh"
 REQUIRE_HEADERS=0
 PROJECT=""
 while [[ $# -gt 0 ]]; do
@@ -18,11 +20,15 @@ PROJECT="$(cd "${PROJECT:-.}" && pwd)"
 EXPECTED="$(tr -d '[:space:]' < "$BASE_ROOT/VERSION")"
 EXPECTED_04=""
 if [[ -f "$BASE_ROOT/04.Test Constraints.md" ]]; then
-  EXPECTED_04="$(grep -E '^> Base `' "$BASE_ROOT/04.Test Constraints.md" | head -1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)"
+  EXPECTED_04="$(extract_base_doc04 "$BASE_ROOT/04.Test Constraints.md")"
 fi
 
 if [[ -z "$EXPECTED" ]]; then
   echo "ERROR: empty VERSION at $BASE_ROOT/VERSION" >&2
+  exit 2
+fi
+if [[ -z "$EXPECTED_04" ]]; then
+  echo "ERROR: cannot parse 04 doc version (need <!-- base-doc: 04=x.y.z --> in 04.Test Constraints.md)" >&2
   exit 2
 fi
 
@@ -30,7 +36,10 @@ extract_bundle() {
   local file="$1"
   [[ -f "$file" ]] || { printf ''; return 0; }
   local v=""
-  v="$(grep -Eo 'bundle[^0-9]{0,8}[0-9]+\.[0-9]+\.[0-9]+' "$file" 2>/dev/null | head -1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' || true)"
+  v="$(extract_sync_meta_bundle "$file")"
+  if [[ -z "$v" ]]; then
+    v="$(grep -Eo 'bundle[^0-9]{0,8}[0-9]+\.[0-9]+\.[0-9]+' "$file" 2>/dev/null | head -1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' || true)"
+  fi
   if [[ -z "$v" ]]; then
     v="$(grep -Eo '已同步 Base [^0-9]{0,3}[0-9]+\.[0-9]+\.[0-9]+' "$file" 2>/dev/null | head -1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' || true)"
   fi
@@ -47,7 +56,10 @@ extract_04() {
   local file="$1"
   [[ -f "$file" ]] || { printf ''; return 0; }
   local v=""
-  v="$(grep -Eo '04=`?[0-9]+\.[0-9]+\.[0-9]+`?' "$file" 2>/dev/null | head -1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' || true)"
+  v="$(extract_sync_meta_04 "$file")"
+  if [[ -z "$v" ]]; then
+    v="$(grep -Eo '04=`?[0-9]+\.[0-9]+\.[0-9]+`?' "$file" 2>/dev/null | head -1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' || true)"
+  fi
   if [[ -z "$v" ]]; then
     v="$(grep -Eo '04\.Test Constraints v[0-9]+\.[0-9]+\.[0-9]+' "$file" 2>/dev/null | head -1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' || true)"
   fi
@@ -112,6 +124,26 @@ while IFS= read -r tc; do
   rel="${tc#"$PROJECT"/}"
   check_file "$rel" optional
 done < <(find "$PROJECT/docs" -name 'TestCase.md' 2>/dev/null || true)
+
+# CI workflow 钉死的 Base tag 必须与 VERSION 一致（防声明 1.40、CI 仍拉 1.38）
+wf="$PROJECT/.github/workflows/base-gates.yml"
+if [[ -f "$wf" ]]; then
+  checked=$((checked + 1))
+  refs="$(grep -E 'refs/tags/[0-9]+\.[0-9]+\.[0-9]+' "$wf" | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | sort -u || true)"
+  if [[ -z "$refs" ]]; then
+    echo "WARN: $wf: no refs/tags/x.y.z pin found (若 checkout Base 请钉 tag=$EXPECTED)" >&2
+  else
+    while IFS= read -r tag; do
+      [[ -z "$tag" ]] && continue
+      if [[ "$tag" != "$EXPECTED" ]]; then
+        echo "ERROR: $wf: Base tag $tag != VERSION ${EXPECTED} (升级 bundle 须同步 workflow ref)" >&2
+        errs=$((errs + 1))
+      else
+        echo "OK: $wf Base tag=$tag"
+      fi
+    done <<< "$refs"
+  fi
+fi
 
 if [[ "$checked" -eq 0 ]]; then
   echo "ERROR: no version-bearing files checked under $PROJECT" >&2
