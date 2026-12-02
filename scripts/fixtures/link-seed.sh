@@ -17,9 +17,10 @@ required=(
   docs/base-warn-baseline.txt
   .github/workflows/base-gates.yml
   docs/exemptions.md
+  .gitleaks.toml
 )
 for r in "${required[@]}"; do
   [[ -f "$tmpdir/$r" ]] || { echo "FAIL: missing $r after link-to-project"; exit 1; }
 done
 
-echo "OK: link-seed fixture (8 guide files + sync)"
+echo "OK: link-seed fixture (9 guide files + sync)"

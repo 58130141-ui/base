@@ -1,0 +1,35 @@
+# Base 播种：业务仓可复制为根 `.gitleaks.toml`（gitleaks-action 默认读取）。
+# 目的：降低测试夹具 / 文档假密钥误报；禁止用白名单掩盖真实产线凭据。
+
+title = "base-gitleaks"
+
+[extend]
+# 使用 gitleaks 内置规则集
+useDefault = true
+
+[allowlist]
+description = "Fixtures, docs examples, and generated reports"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)target/''',
+  '''(^|/)\.git/''',
+  '''(^|/)coverage/''',
+  '''(^|/)dist/''',
+  '''(^|/)build/''',
+  '''(^|/)apps/.*/src/test/''',
+  '''(^|/)apps/.*/src/.+\.test\.(ts|tsx|js|jsx)$''',
+  '''(^|/)apps/.*/src/.+\.spec\.(ts|tsx|js|jsx)$''',
+  '''(^|/).*\.example$''',
+  '''(^|/).*\.example\..*$''',
+  '''(^|/)docs/.*\.md$''',
+  '''(^|/)CHANGELOG\.md$''',
+  '''(^|/)smoke-artifacts/''',
+]
+regexes = [
+  '''(?i)example[_-]?secret''',
+  '''(?i)changeme''',
+  '''(?i)dummy[_-]?token''',
+  '''(?i)fake[_-]?password''',
+  '''password123''',
+  '''test-token''',
+]

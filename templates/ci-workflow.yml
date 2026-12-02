@@ -7,14 +7,14 @@ on:
   push:
     branches: [main, master]
 
-# 建议 branch protection required checks:
+# 建议 branch protection required checks（8 项；sca 为 soft）:
 #   - unit-api
 #   - unit-web
 #   - smoke-api   # 门禁 4：起服务 + health + 登录 + 代表主列表
 #   - base-sync
 #   - test-artifacts
 #   - patterns
-#   - secrets     # gitleaks
+#   - secrets     # gitleaks（钉小版本；根 .gitleaks.toml）
 #   - coverage    # required：报告 + check-diff-coverage（04 §2.2）
 #   - sca         # soft→升 required；发版强制（04 §2.9）
 
@@ -23,6 +23,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
       - name: API unit tests
         run: npm run api:test
 
@@ -30,6 +35,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
       - name: Web unit tests
         run: npm run web:test
 
@@ -37,6 +47,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
       - name: API smoke (start + health + login + 代表主列表)
         run: |
           if npm run | grep -q 'api:smoke:ci'; then
@@ -97,9 +112,11 @@ jobs:
         with:
           fetch-depth: 0
       - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        # 钉小版本，避免浮动 @v2 静默行为变化；升级时改 tag 并在 PR 说明
+        uses: gitleaks/gitleaks-action@v2.3.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
 
   coverage:
     runs-on: ubuntu-latest
@@ -113,6 +130,17 @@ jobs:
           repository: ${{ github.repository_owner }}/base
           ref: refs/tags/__BUNDLE__
           path: base
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install web workspace
+        run: npm ci
       - name: Coverage reports
         run: |
           if npm run | grep -q 'coverage'; then

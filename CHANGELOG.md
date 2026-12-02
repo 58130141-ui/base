@@ -11,6 +11,12 @@
 5. 冻结指纹：`check-test-artifacts.sh --update-baseline --require-headers`（组合命令；勿只跑 update）；PR 用 `--strict --require-headers`；主干用 `--exact`  
 6. Base 维护者发版：确认 git+tag；先 `scripts/check-base-self.sh`，再勾 `templates/maintainer-checklist.md`
 
+## 1.46.0 — 2026-12-02
+
+- **04** → `1.43.0`：**残留收口**——① CI 模板 `coverage` 补 `setup-java` / `setup-node` / `npm ci`；② `gitleaks-action` 钉小版本 + 播种 `templates/gitleaks.toml`（测试夹具白名单）；③ §0.4/§2.9/发版清单补 **浏览器矩阵 / a11y**，NFR「本版不考核」**连续 ≤2 次**；④ 明确 Web 无 lcov 时 diff 行闸 soft
+- **非破坏性：** 六门禁条数不变
+- **业务仓升级：** bundle `1.46.0`（04=`1.43.0`）；Web `test:coverage` 开 `pipefail`；根置 `.gitleaks.toml`；钉 gitleaks；改「eight required」文案；`api:coverage` 注明 = test+JaCoCo report
+
 ## 1.45.0 — 2026-12-02
 
 - **04** → `1.42.0`：**机检加深三刀**——① `scripts/check-diff-coverage.sh` 对 merge-base 变更行对照 JaCoCo（可选 LCOV），默认 ≥70%；② §8.2 `coverage` 须跑 diff 闸；新增 `sca` soft job（`npm audit` / osv），**发版强制**；③ §10 第二期默认目标带 + **每季度 ≥3 PR 门禁真实性抽查**

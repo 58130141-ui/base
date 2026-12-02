@@ -96,6 +96,7 @@ refs=(
   templates/quality-review.md
   templates/maintainer-checklist.md
   templates/ci-workflow.yml
+  templates/gitleaks.toml
   templates/warn-baseline.example.txt
   templates/forbidden-patterns.md
   templates/p0-write-recipes.md
@@ -126,7 +127,7 @@ for r in "${refs[@]}"; do
 done
 ok "all listed templates/scripts exist"
 
-for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts check-diff-coverage release-checklist forbidden-patterns link-to-project p0-write-recipes report-metrics module-testcase-stub smoke-api allow-grow gitleaks; do
+for needle in maintainer-checklist quality-review check-base-sync check-test-artifacts check-diff-coverage release-checklist forbidden-patterns link-to-project p0-write-recipes report-metrics module-testcase-stub smoke-api allow-grow gitleaks.toml gitleaks; do
   if ! grep -q "$needle" "$DOC04"; then
     fail "04 body missing mention of $needle"
   fi
@@ -149,11 +150,22 @@ if ! grep -q 'gitleaks' templates/ci-workflow.yml; then
 else
   ok "ci-workflow has gitleaks"
 fi
+if ! grep -qE 'gitleaks/gitleaks-action@v2\.[0-9]+\.[0-9]+' templates/ci-workflow.yml; then
+  fail "templates/ci-workflow.yml must pin gitleaks-action to v2.x.y (not floating @v2)"
+else
+  ok "ci-workflow pins gitleaks-action minor"
+fi
 if ! grep -q 'check-diff-coverage' templates/ci-workflow.yml; then
   fail "templates/ci-workflow.yml missing check-diff-coverage"
 else
   ok "ci-workflow runs check-diff-coverage"
 fi
+# coverage job must be runnable out of the box
+cov_block="$(awk '/^  coverage:/{p=1} p&&/^  [a-z]/{if(!/^  coverage:/) exit} p' templates/ci-workflow.yml)"
+echo "$cov_block" | grep -q 'setup-java' || fail "coverage job missing setup-java"
+echo "$cov_block" | grep -q 'setup-node' || fail "coverage job missing setup-node"
+echo "$cov_block" | grep -q 'npm ci' || fail "coverage job missing npm ci"
+ok "coverage job has setup-java/node + npm ci"
 if ! grep -qE '^[[:space:]]*sca:' templates/ci-workflow.yml; then
   fail "templates/ci-workflow.yml missing sca job"
 else
@@ -163,6 +175,11 @@ if ! grep -q 'upload-artifact' templates/ci-workflow.yml; then
   fail "templates/ci-workflow.yml missing upload-artifact (smoke/coverage)"
 else
   ok "ci-workflow has upload-artifact"
+fi
+if [[ ! -f templates/gitleaks.toml ]]; then
+  fail "missing templates/gitleaks.toml"
+else
+  ok "gitleaks.toml template present"
 fi
 if ! grep -q -- '--allow-grow' scripts/check-test-artifacts.sh; then
   fail "check-test-artifacts.sh missing --allow-grow"
@@ -179,6 +196,12 @@ if ! grep -q '代表主列表\|smoke-api' "$DOC04"; then
 fi
 if ! grep -q '观测窗口\|kill switch\|NFR 预算' "$DOC04"; then
   fail "04 §2.9 missing 观测/NFR/kill switch wording"
+fi
+if ! grep -q '浏览器矩阵\|a11y' "$DOC04"; then
+  fail "04 missing 浏览器矩阵 / a11y wording"
+fi
+if ! grep -q '连续.*2' templates/release-checklist.md; then
+  fail "release-checklist missing NFR 不考核连续≤2"
 fi
 if ! grep -q '第二期默认目标\|门禁真实性抽查' "$DOC04"; then
   fail "04 §10 missing 第二期目标 / 抽查 wording"

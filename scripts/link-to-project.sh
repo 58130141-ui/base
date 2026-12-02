@@ -47,6 +47,10 @@ write_from "$TPL/project-base-test-gates.mdc" "$TARGET/.cursor/rules/base-test-g
 write_from "$TPL/project-pull-request-template.md" "$TARGET/.github/pull_request_template.md"
 write_from "$TPL/forbidden-patterns.md" "$TARGET/docs/forbidden-patterns.md"
 write_from "$TPL/exemptions.md" "$TARGET/docs/exemptions.md"
+if [[ ! -f "$TARGET/.gitleaks.toml" ]]; then
+  cp "$TPL/gitleaks.toml" "$TARGET/.gitleaks.toml"
+  echo "  + $TARGET/.gitleaks.toml"
+fi
 # fingerprint seed（空基线=0 指纹；首次 --update-baseline 再冻结真实 WARN）
 mkdir -p "$TARGET/docs" "$TARGET/docs/quality-reviews" "$TARGET/.github/workflows"
 if [[ ! -f "$TARGET/docs/base-warn-baseline.txt" ]]; then
@@ -78,6 +82,7 @@ required=(
   "$TARGET/docs/base-warn-baseline.txt"
   "$TARGET/.github/workflows/base-gates.yml"
   "$TARGET/docs/exemptions.md"
+  "$TARGET/.gitleaks.toml"
 )
 for f in "${required[@]}"; do
   [[ -f "$f" ]] || { echo "ERROR: missing seeded file $f" >&2; exit 1; }
@@ -85,5 +90,5 @@ done
 
 bash "$BASE_ROOT/scripts/check-base-sync.sh" --require-headers "$TARGET"
 
-echo "OK: link-to-project 完成（8 类引导物已落盘；sync --require-headers 绿）"
+echo "OK: link-to-project 完成（9 类引导物已落盘；sync --require-headers 绿）"
 echo "下一步：补 AGENTS 本地约定与测试命令；首次有 WARN 后跑 --update-baseline --require-headers"
